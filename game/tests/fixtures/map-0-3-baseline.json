@@ -1,0 +1,56 @@
+{
+  "runtime": {
+    "sim": "556208680c11ebb81e48bb5f6a4ffc3153139abb0ed588aff5b1708a44ea7cbe",
+    "navigation": "64c2bbb523088a98e878f1a74e911acd14ee327a17a53d628a1338ab53a30a24"
+  },
+  "sections": {
+    "horizontal": {
+      "crossed": 16,
+      "arrived": 16,
+      "firstBiteSeconds": 93.05,
+      "lastArrivalSeconds": 102.6333,
+      "blockedSamples": 0,
+      "meanTravelCells": 149.721,
+      "meanBackwardCells": 0.3368,
+      "meanIndividualBowCells": 3.3626,
+      "widthAtGatesCells": [
+        0.5402,
+        0.6284,
+        0.6468,
+        0.5462,
+        0.7489,
+        0.5831,
+        0.7367,
+        0.7128,
+        0.3823,
+        2.1665,
+        6.8478
+      ],
+      "meanInteriorWidthCells": 0.7946
+    },
+    "diagonal": {
+      "crossed": 16,
+      "arrived": 16,
+      "firstBiteSeconds": 32.3333,
+      "lastArrivalSeconds": 38.6833,
+      "blockedSamples": 0,
+      "meanTravelCells": 53.5192,
+      "meanBackwardCells": 0.2691,
+      "meanIndividualBowCells": 1.7722,
+      "widthAtGatesCells": [
+        0,
+        1.7431,
+        4.0024,
+        6.1143,
+        7.2533,
+        7.9189,
+        8.1492,
+        7.3521,
+        6.113,
+        3.9432,
+        0.1031
+      ],
+      "meanInteriorWidthCells": 5.8433
+    }
+  }
+}

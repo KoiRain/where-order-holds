@@ -1,0 +1,1617 @@
+{
+  "slots": [
+    {
+      "id": "sl-proj",
+      "accept": [
+        "proj"
+      ]
+    },
+    {
+      "id": "sl-launch",
+      "accept": [
+        "launch"
+      ]
+    },
+    {
+      "id": "sl-base",
+      "accept": [
+        "base"
+      ]
+    },
+    {
+      "id": "sl-decay",
+      "accept": [
+        "decay"
+      ]
+    },
+    {
+      "id": "sl-through",
+      "accept": [
+        "through"
+      ]
+    },
+    {
+      "id": "sl-again",
+      "accept": [
+        "again"
+      ]
+    },
+    {
+      "id": "sl-spread",
+      "accept": [
+        "spread"
+      ]
+    },
+    {
+      "id": "sl-link",
+      "accept": [
+        "link"
+      ]
+    },
+    {
+      "id": "sl-steady",
+      "accept": [
+        "steady"
+      ]
+    },
+    {
+      "id": "sl-fan",
+      "accept": [
+        "fan"
+      ]
+    },
+    {
+      "id": "sl-offset",
+      "accept": [
+        "offset"
+      ]
+    },
+    {
+      "id": "sl-gap",
+      "accept": [
+        "gap"
+      ]
+    },
+    {
+      "id": "sl-reload",
+      "accept": [
+        "reload"
+      ]
+    },
+    {
+      "id": "sl-draw",
+      "accept": [
+        "draw"
+      ]
+    },
+    {
+      "id": "sl-hold",
+      "accept": [
+        "hold"
+      ]
+    },
+    {
+      "id": "sl-round",
+      "accept": [
+        "round"
+      ]
+    },
+    {
+      "id": "sl-rt",
+      "accept": [
+        "rt"
+      ]
+    },
+    {
+      "id": "sl-slowt",
+      "accept": [
+        "slowt"
+      ]
+    },
+    {
+      "id": "sl-slowr",
+      "accept": [
+        "slowr"
+      ]
+    },
+    {
+      "id": "sl-markt",
+      "accept": [
+        "markt"
+      ]
+    },
+    {
+      "id": "sl-markr",
+      "accept": [
+        "markr"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "proj-arrow",
+      "name": "训练箭",
+      "cls": "proj",
+      "depth": 1,
+      "star": 1,
+      "openSlots": [
+        "sl-decay"
+      ],
+      "grants": {},
+      "mechanics": {},
+      "penalty": {},
+      "craft": {
+        "cost": 0,
+        "time": 0
+      },
+      "isDefault": true,
+      "visual": {
+        "projectile": "arrow"
+      },
+      "desc": "粗制的基础箭，只认得穿透一条路。",
+      "situational": []
+    },
+    {
+      "id": "proj-heavy",
+      "name": "重箭",
+      "cls": "proj",
+      "depth": 1,
+      "star": 3,
+      "openSlots": [
+        "sl-decay",
+        "sl-again",
+        "sl-link"
+      ],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "count": 2,
+          "falloff": 0.25
+        }
+      },
+      "penalty": {
+        "speedMul": 0.9
+      },
+      "craft": {
+        "cost": 60,
+        "time": 0
+      },
+      "visual": {
+        "projectile": "heavy"
+      },
+      "desc": "穿过去，第二个人只挨七五成。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "proj-crack",
+      "name": "裂箭",
+      "cls": "proj",
+      "depth": 1,
+      "star": 3,
+      "openSlots": [
+        "sl-again",
+        "sl-link",
+        "sl-spread"
+      ],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "radius": 0.8,
+          "ratio": 0.45,
+          "edgeFalloff": 0.25
+        }
+      },
+      "penalty": {
+        "damageMul": 0.9
+      },
+      "craft": {
+        "cost": 60,
+        "time": 0
+      },
+      "visual": {
+        "projectile": "crack"
+      },
+      "desc": "命中点炸开一圈，主伤少一成。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "proj-universal",
+      "name": "万能箭",
+      "cls": "proj",
+      "depth": 1,
+      "star": 4,
+      "openSlots": [
+        "sl-decay",
+        "sl-again",
+        "sl-link",
+        "sl-through"
+      ],
+      "grants": {},
+      "mechanics": {},
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 90,
+        "time": 0
+      },
+      "visual": {
+        "projectile": "echo"
+      },
+      "desc": "三系机制同时接在一条箭上。",
+      "situational": []
+    },
+    {
+      "id": "launch-band",
+      "name": "皮筋",
+      "cls": "launch",
+      "depth": 1,
+      "star": 1,
+      "openSlots": [
+        "sl-gap"
+      ],
+      "grants": {},
+      "mechanics": {},
+      "penalty": {},
+      "craft": {
+        "cost": 0,
+        "time": 0
+      },
+      "isDefault": true,
+      "visual": {},
+      "desc": "拉得开就行，只接连发。",
+      "situational": []
+    },
+    {
+      "id": "launch-twin",
+      "name": "双弦",
+      "cls": "launch",
+      "depth": 1,
+      "star": 2,
+      "openSlots": [
+        "sl-gap",
+        "sl-fan"
+      ],
+      "grants": {},
+      "mechanics": {
+        "multishot": {
+          "n": 2,
+          "ratio": 0.6
+        }
+      },
+      "penalty": {
+        "speedMul": 0.9
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {
+        "launcher": "twin"
+      },
+      "desc": "两根弦一起放，一发分两发。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "launch-winch",
+      "name": "绞盘",
+      "cls": "launch",
+      "depth": 1,
+      "star": 4,
+      "openSlots": [
+        "sl-gap",
+        "sl-fan",
+        "sl-draw",
+        "sl-reload"
+      ],
+      "grants": {},
+      "mechanics": {},
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 90,
+        "time": 0
+      },
+      "visual": {
+        "launcher": "winch"
+      },
+      "desc": "三套发射机构同时挂上。",
+      "situational": []
+    },
+    {
+      "id": "base-wood",
+      "name": "垫木",
+      "cls": "base",
+      "depth": 1,
+      "star": 1,
+      "openSlots": [
+        "sl-slowt"
+      ],
+      "grants": {},
+      "mechanics": {},
+      "penalty": {},
+      "craft": {
+        "cost": 0,
+        "time": 0
+      },
+      "isDefault": true,
+      "visual": {},
+      "desc": "垫得住就行，只接反噬。",
+      "situational": []
+    },
+    {
+      "id": "base-stone",
+      "name": "石座",
+      "cls": "base",
+      "depth": 1,
+      "star": 2,
+      "openSlots": [
+        "sl-slowt",
+        "sl-round"
+      ],
+      "grants": {},
+      "mechanics": {
+        "reflect": {
+          "ratio": 0.15
+        }
+      },
+      "penalty": {},
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {
+        "base": "stone"
+      },
+      "desc": "被啃的时候，把它咬的还回去一成半。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "base-crystal",
+      "name": "晶座",
+      "cls": "base",
+      "depth": 1,
+      "star": 3,
+      "openSlots": [
+        "sl-round",
+        "sl-slowt",
+        "sl-markt"
+      ],
+      "grants": {},
+      "mechanics": {
+        "charge": {
+          "range": 0.6,
+          "delay": 0.12
+        }
+      },
+      "penalty": {},
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {
+        "base": "crystal"
+      },
+      "desc": "够得更远，但每一发都慢半拍。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "base-heavy",
+      "name": "重座",
+      "cls": "base",
+      "depth": 1,
+      "star": 4,
+      "openSlots": [
+        "sl-round",
+        "sl-slowt",
+        "sl-markt",
+        "sl-slowr"
+      ],
+      "grants": {},
+      "mechanics": {},
+      "penalty": {
+        "structureMul": 1.4,
+        "intervalMul": 1.05
+      },
+      "craft": {
+        "cost": 90,
+        "time": 0
+      },
+      "visual": {
+        "base": "heavy"
+      },
+      "desc": "结构更厚，三套防守机制同时接上。",
+      "situational": []
+    },
+    {
+      "id": "part-pierce-count-2",
+      "name": "双穿",
+      "cls": "decay",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-through"
+      ],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "count": 2
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "多穿一个。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-split-count-2",
+      "name": "双叉",
+      "cls": "again",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-spread"
+      ],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "targets": 2
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.08
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "炸开时多分两片。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-chain-jumps-2",
+      "name": "双跳",
+      "cls": "link",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-steady"
+      ],
+      "grants": {},
+      "mechanics": {
+        "chain": {
+          "count": 2
+        }
+      },
+      "penalty": {
+        "speedMul": 0.94
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "跳到第二只。",
+      "situational": [
+        "spread"
+      ]
+    },
+    {
+      "id": "part-volley-count-2",
+      "name": "双发",
+      "cls": "fan",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-offset"
+      ],
+      "grants": {},
+      "mechanics": {
+        "multishot": {
+          "n": 2,
+          "ratio": 0.65
+        }
+      },
+      "penalty": {
+        "speedMul": 0.9
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "一次两发。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-burst-count-2",
+      "name": "二连",
+      "cls": "gap",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-gap",
+        "sl-reload"
+      ],
+      "grants": {},
+      "mechanics": {
+        "burst": {
+          "n": 2,
+          "spacing": 0.12,
+          "reload": 0.3
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "扣一次打两发。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-charge-range-2",
+      "name": "远瞄",
+      "cls": "draw",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-draw",
+        "sl-hold"
+      ],
+      "grants": {},
+      "mechanics": {
+        "charge": {
+          "range": 0.4,
+          "delay": 0.08
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "蓄力后够得更远。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-reflect-ratio-2",
+      "name": "半反",
+      "cls": "round",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-round",
+        "sl-rt"
+      ],
+      "grants": {},
+      "mechanics": {
+        "reflect": {
+          "ratio": 0.15
+        }
+      },
+      "penalty": {
+        "rangeAdd": -0.15
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "还回去一成半。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-slow-strength-2",
+      "name": "缓滞",
+      "cls": "slowt",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-slowt",
+        "sl-slowr"
+      ],
+      "grants": {},
+      "mechanics": {
+        "slow": {
+          "pct": 0.3,
+          "time": 1.2
+        }
+      },
+      "penalty": {
+        "damageMul": 0.95
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "拖慢三成。",
+      "situational": [
+        "fast"
+      ]
+    },
+    {
+      "id": "part-mark-bonus-2",
+      "name": "锐标",
+      "cls": "markt",
+      "depth": 2,
+      "star": 2,
+      "openSlots": [
+        "sl-markt",
+        "sl-markr"
+      ],
+      "grants": {},
+      "mechanics": {
+        "mark": {
+          "bonus": 0.2,
+          "time": 3
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "被点中的多挨两成。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-pierce-count-3",
+      "name": "三穿",
+      "cls": "through",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-decay",
+        "sl-through"
+      ],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "count": 3
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.12
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "再多穿一个。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-pierce-decay-2",
+      "name": "钝穿",
+      "cls": "through",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-through"
+      ],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "falloff": 0.15
+        }
+      },
+      "penalty": {
+        "speedMul": 0.94
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "穿过去卸得慢一些。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-split-count-3",
+      "name": "三叉",
+      "cls": "spread",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-again",
+        "sl-spread"
+      ],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "targets": 3
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.14
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "炸开时多分三片。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-split-times-2",
+      "name": "再裂",
+      "cls": "spread",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-spread"
+      ],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "repeat": 1
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.08
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "炸完再裂一次。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-chain-jumps-3",
+      "name": "三跳",
+      "cls": "steady",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-link",
+        "sl-steady"
+      ],
+      "grants": {},
+      "mechanics": {
+        "chain": {
+          "count": 3
+        }
+      },
+      "penalty": {
+        "speedMul": 0.88
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "跳到第三只。",
+      "situational": [
+        "spread"
+      ]
+    },
+    {
+      "id": "part-chain-range-2",
+      "name": "远跳",
+      "cls": "steady",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-steady"
+      ],
+      "grants": {},
+      "mechanics": {
+        "chain": {
+          "radius": 2
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "跳得更远。",
+      "situational": [
+        "spread"
+      ]
+    },
+    {
+      "id": "part-volley-count-3",
+      "name": "三发",
+      "cls": "offset",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-fan",
+        "sl-offset"
+      ],
+      "grants": {},
+      "mechanics": {
+        "multishot": {
+          "n": 3,
+          "ratio": 0.5
+        }
+      },
+      "penalty": {
+        "speedMul": 0.82
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "一次三发。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-volley-angle-2",
+      "name": "窄扇",
+      "cls": "offset",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-offset"
+      ],
+      "grants": {},
+      "mechanics": {
+        "multishot": {
+          "spread": 0.06
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "扇面收窄。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-burst-count-3",
+      "name": "三连",
+      "cls": "reload",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-gap",
+        "sl-reload"
+      ],
+      "grants": {},
+      "mechanics": {
+        "burst": {
+          "n": 3,
+          "spacing": 0.1,
+          "reload": 0.5
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.12
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "扣一次打三发。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-burst-gap-2",
+      "name": "紧发",
+      "cls": "reload",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-reload"
+      ],
+      "grants": {},
+      "mechanics": {
+        "burst": {
+          "spacing": 0.06
+        }
+      },
+      "penalty": {
+        "damageMul": 0.95
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "两发之间更紧。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-charge-range-3",
+      "name": "极远",
+      "cls": "hold",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-draw",
+        "sl-hold"
+      ],
+      "grants": {},
+      "mechanics": {
+        "charge": {
+          "range": 0.7,
+          "delay": 0.1
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.12
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "蓄到半个屏幕。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-charge-delay-2",
+      "name": "快蓄",
+      "cls": "hold",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-hold"
+      ],
+      "grants": {},
+      "mechanics": {
+        "charge": {
+          "delay": 0.04,
+          "range": 0.2
+        }
+      },
+      "penalty": {
+        "damageMul": 0.95
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "蓄得更快。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-reflect-ratio-3",
+      "name": "全反",
+      "cls": "rt",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-round",
+        "sl-rt"
+      ],
+      "grants": {},
+      "mechanics": {
+        "reflect": {
+          "ratio": 0.3
+        }
+      },
+      "penalty": {
+        "rangeAdd": -0.3
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "还回去三成。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-reflect-range-2",
+      "name": "周反",
+      "cls": "rt",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-rt"
+      ],
+      "grants": {},
+      "mechanics": {
+        "reflect": {
+          "ratio": 0.15,
+          "radius": 1.2
+        }
+      },
+      "penalty": {
+        "damageMul": 0.95
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "咬你一口，周围一起还。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-slow-strength-3",
+      "name": "深滞",
+      "cls": "slowr",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-slowt",
+        "sl-slowr"
+      ],
+      "grants": {},
+      "mechanics": {
+        "slow": {
+          "pct": 0.4,
+          "time": 1.4
+        }
+      },
+      "penalty": {
+        "damageMul": 0.88
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "拖慢四成。",
+      "situational": [
+        "fast"
+      ]
+    },
+    {
+      "id": "part-slow-time-2",
+      "name": "长滞",
+      "cls": "slowr",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-slowr"
+      ],
+      "grants": {},
+      "mechanics": {
+        "slow": {
+          "pct": 0.25,
+          "time": 1.8
+        }
+      },
+      "penalty": {
+        "damageMul": 0.95
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "拖得更久。",
+      "situational": [
+        "fast"
+      ]
+    },
+    {
+      "id": "part-mark-bonus-3",
+      "name": "重标",
+      "cls": "markr",
+      "depth": 3,
+      "star": 3,
+      "openSlots": [
+        "sl-markt",
+        "sl-markr"
+      ],
+      "grants": {},
+      "mechanics": {
+        "mark": {
+          "bonus": 0.3,
+          "time": 4
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.12
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "被点中的多挨三成。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-mark-time-2",
+      "name": "长标",
+      "cls": "markr",
+      "depth": 3,
+      "star": 2,
+      "openSlots": [
+        "sl-markr"
+      ],
+      "grants": {},
+      "mechanics": {
+        "mark": {
+          "bonus": 0.2,
+          "time": 4
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "标记留得更久。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-pierce-count-4",
+      "name": "四穿",
+      "cls": "decay",
+      "depth": 4,
+      "star": 4,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "count": 4
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.2
+      },
+      "craft": {
+        "cost": 90,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "一条线穿四个。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-pierce-decay-3",
+      "name": "锐穿",
+      "cls": "through",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "falloff": 0.08
+        }
+      },
+      "penalty": {
+        "speedMul": 0.88
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "几乎不卸力。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-pierce-through-3",
+      "name": "透体",
+      "cls": "through",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "pierce": {
+          "lastFalloff": 0
+        }
+      },
+      "penalty": {
+        "speedMul": 0.85
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "最后一穿不再衰减。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-split-count-4",
+      "name": "四叉",
+      "cls": "again",
+      "depth": 4,
+      "star": 4,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "targets": 4
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.22,
+        "speedMul": 0.92
+      },
+      "craft": {
+        "cost": 90,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "炸开时多分四片。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-split-power-2",
+      "name": "裂幅",
+      "cls": "spread",
+      "depth": 4,
+      "star": 2,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "ratio": 0.5
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.06
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "每一片分得更重。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-split-power-3",
+      "name": "猛裂",
+      "cls": "spread",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "splash": {
+          "ratio": 0.62,
+          "edgeFalloff": 0
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.12
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "边圈也不再卸力。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-chain-jumps-4",
+      "name": "四跳",
+      "cls": "link",
+      "depth": 4,
+      "star": 4,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "chain": {
+          "count": 4
+        }
+      },
+      "penalty": {
+        "speedMul": 0.82
+      },
+      "craft": {
+        "cost": 90,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "跳到第四只。",
+      "situational": [
+        "spread"
+      ]
+    },
+    {
+      "id": "part-chain-decay-2",
+      "name": "稳链",
+      "cls": "steady",
+      "depth": 4,
+      "star": 2,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "chain": {
+          "falloff": 0.2
+        }
+      },
+      "penalty": {
+        "speedMul": 0.92
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "每一跳少掉一点。",
+      "situational": [
+        "spread"
+      ]
+    },
+    {
+      "id": "part-volley-spacing-2",
+      "name": "错开",
+      "cls": "offset",
+      "depth": 4,
+      "star": 2,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "multishot": {
+          "spacing": 0.18
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.05
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "几发错开站位。",
+      "situational": [
+        "thick"
+      ]
+    },
+    {
+      "id": "part-burst-reload-2",
+      "name": "快装",
+      "cls": "reload",
+      "depth": 4,
+      "star": 2,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "burst": {
+          "reload": 0
+        }
+      },
+      "penalty": {
+        "damageMul": 0.95
+      },
+      "craft": {
+        "cost": 50,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "整轮装填不再加时。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-charge-hold-3",
+      "name": "续力",
+      "cls": "hold",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "charge": {
+          "hold": 0.6,
+          "range": 0.2
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.1
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "目标离开也保住蓄力。",
+      "situational": [
+        "lined"
+      ]
+    },
+    {
+      "id": "part-reflect-trigger-3",
+      "name": "重反",
+      "cls": "rt",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "reflect": {
+          "ratio": 0.1,
+          "trigger": 0.5
+        }
+      },
+      "penalty": {
+        "structureMul": 0.9
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "结构过半以下时反噬翻倍。",
+      "situational": [
+        "dense"
+      ]
+    },
+    {
+      "id": "part-slow-range-3",
+      "name": "域滞",
+      "cls": "slowr",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "slow": {
+          "pct": 0.2,
+          "time": 1.2,
+          "radius": 1.5
+        }
+      },
+      "penalty": {
+        "intervalMul": 1.08
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "命中点周围一起慢。",
+      "situational": [
+        "fast"
+      ]
+    },
+    {
+      "id": "part-mark-range-3",
+      "name": "群标",
+      "cls": "markr",
+      "depth": 4,
+      "star": 3,
+      "openSlots": [],
+      "grants": {},
+      "mechanics": {
+        "mark": {
+          "bonus": 0.2,
+          "time": 3,
+          "radius": 1.2
+        }
+      },
+      "penalty": {
+        "damageMul": 0.92
+      },
+      "craft": {
+        "cost": 70,
+        "time": 0
+      },
+      "visual": {},
+      "desc": "命中点周围一起被标。",
+      "situational": [
+        "thick"
+      ]
+    }
+  ],
+  "levelCost": [
+    0,
+    60,
+    140,
+    260
+  ],
+  "maxLevel": 4,
+  "anchorCost": [
+    0,
+    150,
+    320,
+    560
+  ],
+  "levelColors": {
+    "1": "#e8f4ff",
+    "2": "#8ee6b0",
+    "3": "#7fb8ff",
+    "4": "#b48cf0",
+    "5": "#e6c98a",
+    "6": "#ff9ecb"
+  }
+}

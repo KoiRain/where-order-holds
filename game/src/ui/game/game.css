@@ -1,0 +1,2016 @@
+/* ------------------------------------------------------------------ 存序无终 · 游戏内界面 */
+
+.g-hud,
+.g-popup,
+.g-result,
+.g-toast,
+.g-hud-btn,
+.g-popup-close,
+.g-upgrade,
+.g-build,
+.g-result-btn {
+  box-sizing: border-box;
+}
+
+.g-num {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  letter-spacing: 0.02em;
+}
+
+/* N03：信息栏三层字号 —— 标题 12 / 数值 14 / 单位 10 */
+.g-unit {
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+}
+
+.g-unit .g-num {
+  color: inherit;
+}
+
+.g-hud-btn:focus-visible,
+.g-popup-close:focus-visible,
+.g-upgrade:focus-visible,
+.g-build:focus-visible,
+.g-result-btn:focus-visible {
+  outline: 1px solid var(--order);
+  outline-offset: 2px;
+}
+
+/* ------------------------------------------------------------------ 顶部 HUD */
+
+/* 顶栏做成三块：波次（左）· 序流（中，青）· 熵读数（左二，红）· 控制（右）
+   高度 48 是外层 .game-hud 的 40 之外唯一需要覆盖的布局值（见本节末） */
+.g-hud {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  /* 左读数 · 序流 · 资源 · 右控制（T11α 在序流右边加了资源块） */
+  grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 24px;
+  width: 100%;
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+/* .game-hud 的 40px 写在 styles.css，这里只把高度改成 48（留白） */
+.game-root .game-hud {
+  height: 48px;
+  min-height: 48px;
+  max-height: 48px;
+}
+
+.g-hud-left {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+}
+
+.g-hud-wave {
+  display: flex;
+  align-items: baseline;
+  gap: 24px;
+  flex: none;
+  white-space: nowrap;
+}
+
+.g-hud-wave-count {
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.g-hud-wave-count b {
+  color: var(--text);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* 熵读数：红 + 菱形标记，和左侧波次之间用竖线断开 */
+.g-hud-remaining {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+  color: var(--danger-muted);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+}
+
+.g-hud-remaining::before {
+  content: "";
+  align-self: center;
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  background: var(--danger);
+  transform: rotate(45deg);
+}
+
+.g-hud-remaining b {
+  color: var(--danger);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+/* 潮汐：3px 段条 + 1px 播放头 */
+
+/* 潮汐：相位时间轴（公开固定的熵潮时刻表），不是压力条 */
+.g-hud-tide {
+  display: flex;
+  flex: 1 1 320px;
+  flex-direction: column;
+  gap: 4px;
+  width: auto;
+  min-width: 240px;
+  max-width: 460px;
+  padding-left: 24px;
+  border-left: 1px solid var(--line);
+}
+
+.g-hud-tide-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 12px;
+  line-height: 1;
+}
+
+.g-hud-phase {
+  overflow: hidden;
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* T10.2：天数与潮汐相位同一行 */
+.g-hud-day {
+  flex: none;
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+
+.g-hud-day .g-num {
+  color: var(--text);
+}
+
+.g-hud-clock {
+  flex: none;
+  color: var(--text);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.g-hud-tide-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  background: rgba(var(--dim-rgb), 0.1);
+}
+
+.g-hud-tide-track.is-empty {
+  background: #505050;
+}
+
+/* T10.0.10：每段用潮自己的主题色（内联 background）。
+   已经过去 + 当前 → 原色（1.0）；还没到 → 压暗到 0.32。
+   当前段只比过去段稍亮一点点，不许出现任何边框 / 外发光 / 白色轮廓。 */
+.g-hud-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border: 0;
+  outline: none;
+  box-shadow: none;
+  opacity: 0.32;
+}
+
+.g-hud-seg.g-is-done {
+  opacity: 1;
+}
+
+.g-hud-seg.g-is-active {
+  opacity: 1;
+  filter: brightness(1.1);
+}
+
+.g-hud-playhead {
+  position: absolute;
+  z-index: 2;
+  top: -2px;
+  bottom: -2px;
+  width: 1px;
+  background: var(--text);
+  transform: translateX(-0.5px);
+  pointer-events: none;
+  /* 界面快照每 100ms 才发布一次，播放头靠这条过渡补上中间的位移 —— 否则它是一格一格跳的 */
+  transition: left 110ms linear;
+}
+
+/* snow：整条潮汐只保留噪点，不携带任何时间信息 */
+
+.g-hud-tide-track.g-is-snow {
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.g-hud-snow {
+  position: absolute;
+  inset: -3px;
+  background: rgba(var(--danger-rgb), 0.35);
+  animation: g-flicker 1.2s steps(3, end) infinite;
+}
+
+.g-hud-phase.g-is-snow,
+.g-hud-clock.g-is-snow {
+  color: var(--dim);
+  animation: g-flicker 0.9s steps(3, end) infinite;
+}
+
+/* 中央序流：视觉重心（青） */
+
+.g-hud-energy {
+  justify-self: center;
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 0 32px;
+  border-left: 1px solid var(--line);
+  border-right: 1px solid var(--line);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.g-hud-energy-label {
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+}
+
+.g-hud-energy-value {
+  color: var(--order);
+  font-size: 24px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 0 12px rgba(var(--order-rgb), 0.28);
+}
+
+/* T11α：资源（基础矿物 / 高阶矿产）—— 与序流同构：小方块图标 + 同款数字字体 */
+
+.g-hud-stock {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+  padding: 0 20px 0 16px;
+  border-right: 1px solid var(--line);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.g-hud-stock-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 基础矿物：一个实心方块；高阶矿产：两个叠起来的方块（box-shadow 画第二个） */
+.g-hud-ore-icon {
+  display: inline-block;
+  flex: none;
+  width: 7px;
+  height: 7px;
+  background: var(--order);
+  opacity: 0.85;
+}
+
+.g-hud-ore-icon.is-rare {
+  margin-right: 2px;
+  box-shadow: 2px 2px 0 0 var(--order);
+}
+
+.g-hud-stock-label {
+  color: var(--dim);
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.g-hud-stock-value {
+  color: var(--order);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1;
+  text-shadow: 0 0 10px rgba(var(--order-rgb), 0.24);
+}
+
+/* 右侧控制 */
+
+.g-hud-actions {
+  justify-self: end;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.g-hud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.g-hud-btn:hover:not(:disabled) {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.08);
+  color: var(--text);
+}
+
+.g-hud-btn.g-is-paused {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.06);
+  color: var(--order);
+}
+
+/* T10.2：部署完毕 —— 这一天还没开始时的唯一入口 */
+.g-hud-deploy {
+  border-color: rgba(var(--order-rgb), 0.6);
+  background: rgba(var(--order-rgb), 0.1);
+  color: var(--order);
+  letter-spacing: 0.18em;
+}
+
+.g-hud-deploy:hover:not(:disabled) {
+  border-color: var(--order);
+  background: rgba(var(--order-rgb), 0.18);
+  color: #fff;
+}
+
+.g-hud-speed .g-num {
+  color: var(--text);
+}
+
+/* T9.9.0：序锚升级按钮。钱不够只压暗文字，不加灰罩 */
+.g-hud-anchor .g-num {
+  color: var(--text);
+}
+
+.g-hud-anchor.is-poor {
+  color: var(--faint);
+}
+
+.g-hud-anchor.is-poor .g-num {
+  color: var(--faint);
+}
+
+.g-hud-anchor.is-max {
+  border-color: rgba(var(--order-rgb), 0.35);
+  color: var(--order-mid);
+}
+
+.g-hud-anchor.is-max .g-num {
+  color: var(--order-mid);
+}
+
+.g-hud-settings {
+  color: var(--dim);
+}
+
+.g-hud-settings kbd {
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 9px;
+  line-height: 1.4;
+}
+
+/* ------------------------------------------------------------------ 点选弹窗 */
+
+.g-popup {
+  position: absolute;
+  right: 120px;
+  bottom: 16px;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: 240px;
+  max-height: calc(100% - 32px);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--text);
+  /* 战斗画布每帧更新。半透明墨底保留层次和地图轮廓，无需重采样背后的世界。 */
+  background: linear-gradient(155deg, rgba(var(--panel-rgb), 0.94), rgba(var(--panel-rgb), 0.82));
+  animation: g-popup-in 0.18s ease both;
+}
+
+.g-popup[data-kind="enemy"] {
+  border-color: rgba(var(--danger-rgb), 0.4);
+}
+
+
+
+.g-popup-head {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 12px 12px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel-2);
+}
+
+/* 三层字号 · 标题层 12 */
+.g-popup-title {
+  position: relative;
+  margin: 0;
+  padding-left: 12px;
+  overflow-wrap: anywhere;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.18em;
+}
+
+.g-popup-title::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 5px;
+  height: 5px;
+  border: 1px solid rgba(var(--order-rgb), 0.7);
+  transform: translateY(-50%) rotate(45deg);
+}
+
+.g-popup[data-kind="enemy"] .g-popup-title {
+  color: var(--error);
+}
+
+.g-popup[data-kind="enemy"] .g-popup-title::before {
+  border-color: var(--danger);
+  background: rgba(var(--danger-rgb), 0.2);
+}
+
+.g-popup-close {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.g-popup .g-popup-close:hover:not(:disabled) {
+  border-color: rgba(var(--danger-rgb), 0.55);
+  background: rgba(var(--danger-rgb), 0.08);
+  color: var(--error);
+}
+
+.g-popup-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 12px 16px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--dim-rgb), 0.4) transparent;
+}
+
+.g-popup-body::-webkit-scrollbar {
+  width: 4px;
+}
+
+.g-popup-body::-webkit-scrollbar-thumb {
+  background: rgba(var(--dim-rgb), 0.3);
+}
+
+.g-popup-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.g-popup-label {
+  margin: 0;
+  color: var(--dim);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.24em;
+}
+
+/* 零件 */
+
+.g-parts {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.g-part {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.g-part:first-child {
+  border-top: 1px solid var(--line);
+}
+
+.g-part-slot {
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+}
+
+.g-part-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.g-part-name {
+  color: var(--text);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
+.g-part-detail {
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.6;
+  letter-spacing: 0.02em;
+}
+
+/* 属性网格 */
+
+.g-stats {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 0 12px;
+  margin: 0;
+}
+
+.g-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.g-stat-wide {
+  grid-column: 1 / -1;
+}
+
+.g-stat dt {
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.14em;
+}
+
+.g-stat dd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.g-stat-main {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.g-minibar {
+  display: block;
+  flex: 1 0 100%;
+  width: 100%;
+  height: 2px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: rgba(var(--order-rgb), 0.08);
+}
+
+.g-minibar i {
+  display: block;
+  height: 100%;
+  background: var(--order);
+  transition: width 0.25s ease;
+}
+
+.g-minibar.g-is-danger {
+  background: rgba(var(--danger-rgb), 0.14);
+}
+
+.g-minibar.g-is-danger i {
+  background: var(--danger);
+}
+
+.g-is-warn {
+  color: var(--order);
+}
+
+.g-is-danger {
+  color: var(--error);
+}
+
+/* 弹射塔升级入口 */
+
+.g-popup-foot {
+  margin: 0 -16px -16px;
+  padding: 12px 16px;
+  border-top: 1px solid var(--line);
+  background: rgba(var(--order-rgb), 0.03);
+}
+
+.g-upgrade {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-align: left;
+  cursor: pointer;
+}
+
+.g-upgrade:hover:not(:disabled) {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.08);
+  color: var(--text);
+}
+
+.g-upgrade-text {
+  flex: 1 1 auto;
+}
+
+.g-key {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  padding: 0 4px;
+  border: 1px solid var(--line);
+  color: var(--order);
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 1;
+}
+
+.g-arrow {
+  margin-left: 8px;
+  color: var(--faint);
+  font-family: var(--mono);
+}
+
+/* 序锚 / 地块读数 */
+
+.g-rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+}
+
+.g-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px dashed var(--line);
+}
+
+.g-row:last-child {
+  border-bottom: 0;
+}
+
+.g-row dt {
+  color: var(--dim);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+.g-row dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+/* 地块 */
+
+.g-cell-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-diamond {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  transform: rotate(45deg);
+}
+
+.g-cell-state b {
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0.12em;
+}
+
+.g-cell-state.g-is-ok {
+  color: var(--order);
+}
+
+.g-cell-state.g-is-no {
+  color: var(--error);
+}
+
+.g-cell-state.g-is-ok .g-diamond {
+  background: rgba(var(--order-rgb), 0.18);
+}
+
+.g-cell-state.g-is-no .g-diamond {
+  background: rgba(var(--danger-rgb), 0.2);
+}
+
+.g-cell-coord {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+.g-cell-reason {
+  margin: 0;
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+.g-cell-action {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.g-build {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.08);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.g-build:hover:not(:disabled) {
+  border-color: var(--order);
+  background: rgba(var(--order-rgb), 0.18);
+}
+
+.g-build:disabled {
+  border-color: rgba(var(--danger-rgb), 0.4);
+  background: rgba(var(--danger-rgb), 0.05);
+  color: var(--error);
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.g-build-label {
+  padding-left: 0.3em;
+  font-size: 15px;
+  line-height: 1.2;
+  letter-spacing: 0.3em;
+}
+
+.g-build-cost {
+  color: var(--dim);
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.g-block-reason {
+  margin: 0;
+  color: var(--error);
+  font-size: 10px;
+  line-height: 1.65;
+}
+
+/* 熵体 */
+
+.g-enemy-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-enemy-swatch {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  /* 敌方数据里的洋红会以内联样式注入，这里强制拉回熵红 */
+  background: var(--danger) !important;
+  transform: rotate(45deg);
+}
+
+.g-enemy-type {
+  color: var(--error);
+  font-size: 9px;
+  letter-spacing: 0.26em;
+}
+
+.g-hpbar {
+  display: block;
+  flex: 1 0 100%;
+  width: 100%;
+  height: 3px;
+  margin-top: 4px;
+  overflow: hidden;
+  background: rgba(var(--danger-rgb), 0.14);
+}
+
+.g-hpbar i {
+  display: block;
+  height: 100%;
+  background: var(--danger);
+}
+
+.g-traits {
+  font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+}
+
+/* ------------------------------------------------------------------ 结算 */
+
+.g-result {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  padding: 16px;
+  background: rgba(var(--void-rgb), 0.82);
+  animation: g-fade 0.3s ease both;
+}
+
+.g-result-panel {
+  width: min(520px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.96);
+  box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+  animation: g-result-in 0.32s ease both;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(var(--dim-rgb), 0.4) transparent;
+}
+
+.g-result-panel::-webkit-scrollbar {
+  width: 4px;
+}
+
+.g-result-panel::-webkit-scrollbar-thumb {
+  background: rgba(var(--dim-rgb), 0.3);
+}
+
+.g-result[data-state="lose"] .g-result-panel {
+  border-color: rgba(var(--danger-rgb), 0.4);
+}
+
+.g-result[data-phi="true"] .g-result-panel {
+  border-color: rgba(var(--order-rgb), 0.45);
+}
+
+.g-result-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+
+.g-result-tags {
+  margin-left: auto;
+}
+
+/* N11：结算主体统一留白（标题栏由 .g-dialog-head 统一 48px） */
+.g-result-body {
+  padding: 18px 24px 20px;
+}
+
+.g-result-kicker {
+  color: var(--dim);
+  font-size: 9.5px;
+  letter-spacing: 0.3em;
+}
+
+.g-result-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.g-tag {
+  padding: 4px 6px;
+  border: 1px solid;
+  font-size: 9px;
+  line-height: 1;
+  letter-spacing: 0.16em;
+}
+
+.g-tag-first {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.06);
+  color: var(--order);
+}
+
+.g-tag-record {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.05);
+  color: var(--order);
+}
+
+.g-result-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin: 12px 0 4px;
+}
+
+.g-result-heading h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.25;
+  letter-spacing: 0.16em;
+}
+
+.g-result[data-state="lose"] .g-result-heading h2 {
+  color: var(--error);
+}
+
+.g-result-phi {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.g-phi {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid rgba(var(--order-rgb), 0.7);
+  color: var(--order);
+  font-family: var(--mono);
+  font-size: 18px;
+}
+
+.g-phi-note {
+  color: var(--order);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+}
+
+.g-result-sub {
+  margin: 2px 0 0;
+  color: var(--dim);
+  font-size: 11.5px;
+  letter-spacing: 0.12em;
+}
+
+.g-result-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 18px 0 0;
+  padding: 13px 0;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.g-result[data-state="lose"] .g-result-stats {
+  border-color: rgba(var(--danger-rgb), 0.4);
+}
+
+.g-result-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 6px 12px;
+  border-left: 1px solid var(--line);
+}
+
+.g-result-stat:nth-child(3n + 1) {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.g-result-stat dt {
+  color: var(--dim);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+}
+
+.g-result-stat dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 17px;
+  line-height: 1.1;
+  letter-spacing: 0.02em;
+}
+
+.g-result-stat dd.g-is-danger {
+  color: var(--error);
+}
+
+.g-result-codex {
+  margin: 12px 0 0;
+  color: var(--dim);
+  font-size: 10.5px;
+  line-height: 1.7;
+  letter-spacing: 0.04em;
+}
+
+.g-result-codex span {
+  color: var(--text);
+}
+
+.g-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+.g-result-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 104px;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  background: rgba(var(--order-rgb), 0.05);
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+}
+
+.g-result-btn:hover:not(:disabled) {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: rgba(var(--order-rgb), 0.08);
+  color: var(--text);
+}
+
+.g-result-btn-primary {
+  border-color: rgba(var(--order-rgb), 0.7);
+  background: rgba(var(--order-rgb), 0.13);
+  color: var(--text);
+}
+
+/* N11：主按钮统一青底暗字（失败局也不换成红底；熵红只做描边） */
+
+/* ------------------------------------------------------------------ 轻提示 */
+
+.g-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 26px;
+  z-index: 9;
+  max-width: min(440px, calc(100% - 32px));
+  padding: 7px 14px 7px 16px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: g-toast-in 0.2s ease both;
+}
+
+.g-toast::before {
+  content: "";
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 8px;
+  background: var(--order);
+  transform: rotate(45deg) translateY(-1px);
+}
+
+/* ------------------------------------------------------------------ 暂停弹窗（T5 A2） */
+
+.g-pause {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(var(--black-rgb), 0.55);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: g-fade 0.12s linear both;
+}
+
+.g-pause-panel {
+  width: 320px;
+  max-width: calc(100vw - 32px);
+  padding: 0;
+  border: 1px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.96);
+  box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+  text-align: left;
+}
+
+.g-pause-panel:focus {
+  outline: none;
+}
+
+.g-pause-body {
+  padding: 18px 20px 16px;
+}
+
+.g-pause-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.g-pause-btn {
+  width: 100%;
+}
+
+.g-pause-hint {
+  margin: 16px 0 0;
+  color: var(--faint);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+/* ------------------------------------------------------------------ N11 弹窗骨架
+   暂停 / 结算 / 设置共用：直角 1px 描边、近黑底、投影上限、
+   48px 标题栏（3px 青竖标 + 12px/.12em 标题）、三种按钮、输入 focus 青环。
+   列表行的 hover / 选中青条在下面 .g-dialog-row；设置行用 :has 复用。 */
+
+.g-dialog-panel {
+  border: 1px solid var(--line);
+  background: rgba(var(--ink-rgb), 0.96);
+  box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+}
+
+.g-dialog-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.g-dialog-head::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 16px;
+  background: var(--order);
+}
+
+.g-dialog-title {
+  margin: 0;
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: 0.12em;
+}
+
+.g-dialog-kicker {
+  margin-left: auto;
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  color: var(--faint);
+}
+
+.g-dialog-kicker::before {
+  display: none;
+}
+
+.g-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.g-dialog-btn,
+.g-pause-btn,
+.g-result-btn,
+.sh-settings .sh-btn {
+  min-height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--order);
+  border-radius: 0;
+  background: transparent;
+  color: var(--order);
+  font-family: inherit;
+  font-size: 11px;
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    border-color 0.12s ease,
+    color 0.12s ease,
+    box-shadow 0.12s ease;
+}
+
+.g-dialog-btn:hover:not(:disabled),
+.g-pause-btn:hover:not(:disabled),
+.g-result-btn:hover:not(:disabled),
+.sh-settings .sh-btn:hover:not(:disabled) {
+  border-color: var(--order);
+  background: rgba(var(--order-rgb), 0.1);
+  color: var(--order-soft);
+  box-shadow: 0 0 12px rgba(var(--order-rgb), 0.18);
+}
+
+.g-dialog-btn-primary,
+.g-result-btn-primary,
+.sh-settings .sh-btn-primary {
+  border-color: var(--order);
+  background: var(--order);
+  color: var(--ink);
+}
+
+.g-dialog-btn-primary:hover:not(:disabled),
+.g-result-btn-primary:hover:not(:disabled),
+.sh-settings .sh-btn-primary:hover:not(:disabled) {
+  border-color: var(--order-soft);
+  background: var(--order-soft);
+  color: var(--ink);
+  box-shadow: 0 0 16px rgba(var(--order-rgb), 0.24);
+}
+
+.g-dialog-btn-danger,
+.sh-settings .sh-btn-danger,
+.sh-settings .sh-btn-danger-ghost {
+  border-color: var(--danger);
+  background: transparent;
+  color: var(--danger-soft);
+}
+
+.g-dialog-btn-danger:hover:not(:disabled),
+.sh-settings .sh-btn-danger:hover:not(:disabled),
+.sh-settings .sh-btn-danger-ghost:hover:not(:disabled) {
+  border-color: var(--danger-strong);
+  background: rgba(var(--danger-rgb), 0.1);
+  color: var(--danger-soft);
+  box-shadow: 0 0 12px rgba(var(--danger-rgb), 0.18);
+}
+
+.g-dialog-btn:focus-visible,
+.g-pause-btn:focus-visible,
+.g-result-btn:focus-visible,
+.sh-settings .sh-btn:focus-visible {
+  outline: 1px solid var(--order);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 1px rgba(var(--order-rgb), 0.33),
+    0 0 12px rgba(var(--order-rgb), 0.18);
+}
+
+.g-dialog-btn:disabled,
+.sh-settings .sh-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* 输入框 / 下拉：直角 + 内 1px 描边，focus 青环（不写 outline: none） */
+.g-dialog-input,
+.spawn-input,
+.bal-row .spawn-input,
+.bal-row input,
+.bal-globals input {
+  border: 1px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--bg-deep);
+  color: var(--text);
+  font-family: inherit;
+}
+
+.g-dialog-input:focus-visible,
+.spawn-input:focus-visible,
+.bal-row .spawn-input:focus-visible,
+.bal-row input:focus-visible,
+.bal-globals input:focus-visible {
+  outline: 1px solid var(--order);
+  outline-offset: 1px;
+  border-color: var(--order);
+  box-shadow:
+    0 0 0 1px var(--order),
+    0 0 12px rgba(var(--order-rgb), 0.18);
+}
+
+/* 列表行：32px、hover 提亮一档、选中左侧 2px 青条 */
+.g-dialog-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-left: 2px solid transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.g-dialog-row:hover {
+  background: var(--panel-3);
+}
+
+.g-dialog-row.is-sel,
+.g-dialog-row[aria-selected="true"],
+.g-dialog-row[aria-checked="true"] {
+  border-left-color: var(--order);
+  background: var(--panel-2);
+}
+
+/* 设置行沿用同一套 hover / 选中语言（开关或倍速选中时亮起左侧青条） */
+.sh-settings .sh-row {
+  min-height: 32px;
+  transition: background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.sh-settings .sh-row:hover {
+  background: rgba(var(--order-rgb), 0.03);
+  box-shadow: inset 2px 0 0 rgba(var(--order-rgb), 0.35);
+}
+
+.sh-settings .sh-row:has([aria-checked="true"]) {
+  box-shadow: inset 2px 0 0 var(--order);
+}
+
+/* 设置弹窗：标题栏压到 48px，标题下方只留一行说明 */
+.sh-settings {
+  background: rgba(var(--ink-rgb), 0.96);
+  box-shadow: 0 24px 64px rgba(var(--black-rgb), 0.55);
+}
+
+.sh-settings .sh-modal-head {
+  gap: 8px;
+  padding: 0 0 12px;
+}
+
+.sh-settings .g-dialog-head {
+  padding: 0 24px;
+}
+
+.sh-settings .sh-modal-sub {
+  margin: 0;
+  padding: 0 24px;
+}
+
+.sh-settings .sh-modal-body {
+  padding: 18px 24px 20px;
+}
+
+.sh-settings .sh-modal-foot {
+  padding: 14px 24px;
+}
+
+/* 设置弹窗本体被程序 focus 时不显示默认框，但键盘进来仍有可见焦点 */
+.sh-settings:focus-visible {
+  outline: 1px solid var(--order);
+  outline-offset: 2px;
+}
+
+/* 调试中心的「属性 / 刷怪控制」小浮窗：沿用同一套标题栏与按钮语言；
+   底色仍走 --panel-alpha（那是玩家可调的透明度，不覆盖） */
+.spawn-panel .spawn-head {
+  height: 48px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.spawn-panel .spawn-head::before {
+  content: "";
+  flex: none;
+  width: 3px;
+  height: 16px;
+  background: var(--order);
+}
+
+.spawn-panel .spawn-title {
+  color: var(--text);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.spawn-panel .spawn-btn {
+  border: 1px solid var(--order);
+  border-radius: 0;
+  background: transparent;
+  color: var(--order);
+}
+
+.spawn-panel .spawn-btn:hover:not(:disabled) {
+  border-color: var(--order);
+  background: rgba(var(--order-rgb), 0.1);
+  color: var(--order-soft);
+}
+
+.spawn-panel .spawn-btn.is-primary {
+  background: var(--order);
+  color: var(--ink);
+}
+
+.spawn-panel .spawn-btn.is-primary:hover:not(:disabled) {
+  background: var(--order-soft);
+  color: var(--ink);
+}
+
+.spawn-panel .spawn-btn:focus-visible,
+.spawn-panel .spawn-icon:focus-visible {
+  outline: 1px solid var(--order);
+  outline-offset: 2px;
+  box-shadow:
+    0 0 0 1px rgba(var(--order-rgb), 0.33),
+    0 0 12px rgba(var(--order-rgb), 0.18);
+}
+
+.spawn-panel .spawn-tabs button:focus-visible {
+  outline: 1px solid var(--order);
+  outline-offset: -2px;
+}
+
+/* ------------------------------------------------------------------ 动效 */
+
+@keyframes g-popup-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes g-result-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.995);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes g-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 6px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+@keyframes g-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes g-flicker {
+  0%,
+  100% {
+    opacity: 0.75;
+  }
+  45% {
+    opacity: 0.35;
+  }
+  70% {
+    opacity: 0.9;
+  }
+}
+
+/* ------------------------------------------------------------------ 窄屏收敛 */
+
+@media (max-width: 900px) {
+  .g-hud {
+    column-gap: 16px;
+    padding: 0 12px;
+  }
+
+  .g-hud-left {
+    gap: 16px;
+  }
+
+  .g-hud-wave {
+    gap: 16px;
+  }
+
+  .g-hud-remaining,
+  .g-hud-tide {
+    padding-left: 16px;
+  }
+
+  .g-hud-tide {
+    flex-basis: 220px;
+    min-width: 180px;
+  }
+
+  .g-hud-energy {
+    padding: 0 16px;
+  }
+
+  .g-hud-stock {
+    gap: 10px;
+    padding: 0 12px 0 10px;
+  }
+
+  .g-hud-energy-value,
+  .g-hud-stock-value,
+  .g-hud-wave-count b,
+  .g-hud-remaining b {
+    font-size: 18px;
+  }
+
+  .g-hud-btn {
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 700px) {
+  .g-hud-remaining,
+  .g-hud-phase {
+    display: none;
+  }
+
+  .g-hud-tide {
+    flex-basis: 150px;
+    min-width: 120px;
+  }
+
+  .g-hud-settings kbd {
+    display: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .g-hud-tide {
+    display: none;
+  }
+
+  .g-hud-energy {
+    gap: 8px;
+    padding: 0 8px;
+  }
+
+  .g-hud-actions {
+    gap: 4px;
+  }
+
+  .g-hud-btn {
+    padding: 0 8px;
+    font-size: 10px;
+  }
+
+  .g-result-body {
+    padding: 14px 16px 16px;
+  }
+
+  .g-result-heading h2 {
+    font-size: 24px;
+  }
+
+  .g-result-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 10px;
+  }
+
+  .g-result-stat {
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+
+  .g-result-stat:nth-child(3n + 1) {
+    padding-left: 12px;
+    border-left: 1px solid var(--line);
+  }
+
+  .g-result-stat:nth-child(2n + 1) {
+    padding-left: 0;
+    border-left: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .g-popup,
+  .g-pause,
+  .g-result,
+  .g-result-panel,
+  .g-toast,
+  .g-hud-snow,
+  .g-hud-phase.g-is-snow,
+  .g-hud-clock.g-is-snow,
+  .g-minibar i {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* T6.1：只有一种形态，贴右侧、240px（N03 重排字号三层：12 / 14 / 10） */
+.g-popup-head { padding: 12px 12px 12px 16px; align-items: center; }
+.g-popup-title { font-size: 12px; }
+.g-popup-actions { display: flex; align-items: center; gap: 8px; }
+.g-popup-grow {
+  width: 16px; height: 16px; min-width: 16px; padding: 0;
+  border: 1px solid var(--line); background: transparent; color: var(--faint);
+  font-family: var(--mono); font-size: 12px; line-height: 1; cursor: pointer;
+}
+.g-popup-grow:hover { border-color: rgba(var(--order-rgb), 0.55); color: var(--order); }
+.g-popup-close { width: 20px; height: 20px; min-width: 20px; font-size: 12px; }
+.g-popup-body { padding: 12px 16px 16px; gap: 12px; }
+.g-popup-label { font-size: 10px; }
+.g-popup .g-stat, .g-popup .g-row, .g-popup .g-cell-reason, .g-popup .g-traits { font-size: 12px; }
+/* 数值层 14：标签 10 与单位 10 共用一条基线，数字不随位数抖动 */
+.g-popup .g-stat dd,
+.g-popup .g-row dd,
+.g-popup .g-num { font-size: 14px; }
+.g-popup .g-stat dt,
+.g-popup .g-row dt { font-size: 10px; }
+.g-popup .g-unit { font-size: 10px; }
+.g-popup .g-part-name { font-size: 12px; }
+.g-popup .g-part-detail { font-size: 10px; }
+
+/* ------------------------------------------------------------------ N03 · 塔引导条（右侧竖排，T5 规格） */
+
+/* 只覆盖观感：位置、尺寸与交互都在 towerStrip.css 里，不动 */
+.game-root .tower-strip {
+  gap: 8px;
+}
+
+.game-root .tower-item {
+  gap: 4px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--dim);
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+/* 未选中：整张卡压低明度，缩略图退到背景里 */
+.game-root .tower-item:not(.is-on):not(.is-poor) {
+  background: rgba(var(--panel-rgb), 0.82);
+  color: var(--gray-450);
+}
+
+.game-root .tower-item:not(.is-on) .tower-svg {
+  opacity: 0.68;
+  transition: opacity 0.15s ease;
+}
+
+.game-root .tower-item:hover .tower-svg {
+  opacity: 1;
+}
+
+.game-root .tower-item:hover {
+  border-color: rgba(var(--order-rgb), 0.45);
+  background: var(--panel);
+  color: var(--text);
+}
+
+/* 选中：青描边 + 极轻内发光 */
+.game-root .tower-item.is-on {
+  border-color: var(--order);
+  background: var(--panel-2);
+  color: var(--text);
+  box-shadow: inset 0 0 12px rgba(var(--order-rgb), 0.1),
+    0 0 12px rgba(var(--order-rgb), 0.08);
+}
+
+.game-root .tower-item.is-on::before {
+  width: 2px;
+  background: var(--order);
+  box-shadow: 0 0 8px rgba(var(--order-rgb), 0.6);
+}
+
+.game-root .tower-item.is-poor {
+  border-color: rgba(var(--danger-rgb), 0.4);
+  background: rgba(var(--panel-rgb), 0.82);
+  color: var(--danger-muted);
+}
+
+.game-root .tower-item.is-poor .tower-svg {
+  opacity: 0.85;
+}
+
+.game-root .tower-item.is-poor:hover {
+  border-color: var(--danger);
+  color: var(--text);
+}
+
+.game-root .tower-key {
+  min-height: 16px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  color: var(--order);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.game-root .tower-name {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+}
+
+.game-root .tower-cost {
+  font-size: 10px;
+  letter-spacing: 0.04em;
+}
+
+.game-root .tower-cost b {
+  color: var(--order);
+  font-size: 12px;
+}
+
+.game-root .tower-item.is-poor .tower-cost b {
+  color: var(--danger);
+}
+
+/* ------------------------------------------------------------------ /stop 指示（T9.9.1） */
+
+/* 极简：一个小方块 + 一个「停」字，挂在舞台顶部中央。
+   不铺横幅、不压地图正文；与「已暂停」同时出现时把后者错到下一行。 */
+.g-stop-ind {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border: 1px solid rgba(var(--order-rgb), 0.55);
+  background: var(--panel);
+  color: var(--order);
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 1;
+  letter-spacing: 0.18em;
+  pointer-events: none;
+}
+
+.g-stop-mark {
+  width: 6px;
+  height: 6px;
+  background: var(--order);
+}
+
+.game-root.is-stopped .game-paused {
+  top: 44px;
+}
+
+/* ==================================================================
+   T10.4 波次面板：天 → 潮 → 波
+   潮色只给这一页用；不改玩家对局里的三色相。
+   ================================================================== */
+
+.spawn-panel.is-waves {
+  --tide-pre: #35c6a8;
+  --tide-rise: #4a90e2;
+  --tide-peak: #a0509e;
+  --tide-ebb: #c2415e;
+}
+
+.spawn-days {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.spawn-day {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* 第一层：天（>1 天才可折叠） */
+.spawn-day-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 100%;
+  padding: 3px 2px;
+  border: 0;
+  border-bottom: 1px solid var(--line-strong);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 11px;
+  text-align: left;
+  cursor: default;
+}
+.spawn-day-head.is-foldable { cursor: pointer; }
+.spawn-day-head.is-foldable:hover { color: var(--order); }
+.spawn-day-arrow {
+  flex: 0 0 10px;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1;
+}
+.spawn-day-name {
+  color: var(--text);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+.spawn-day-meta {
+  margin-left: auto;
+  color: var(--faint);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+/* 第二层：潮。左侧 3px 竖条 + 标题同色；底下挂的波左侧 2px 同色细条。 */
+.spawn-tide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 2px;
+  min-width: 0;
+}
+.spawn-tide {
+  --tide-color: var(--line-strong);
+  border-left: 3px solid var(--tide-color);
+  padding-left: 6px;
+  min-width: 0;
+  opacity: 0.82;
+}
+.spawn-tide:hover,
+.spawn-tide.is-on { opacity: 1; }
+.spawn-tide.is-stray { --tide-color: var(--danger); }
+
+.spawn-tide-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 5px;
+  width: 100%;
+  padding: 1px 0;
+  border: 0;
+  background: transparent;
+  color: var(--tide-color);
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  text-align: left;
+  cursor: pointer;
+}
+.spawn-tide-head:hover .spawn-tide-name { text-decoration: underline; }
+.spawn-tide-name { font-weight: 600; white-space: nowrap; }
+.spawn-tide-range,
+.spawn-tide-count {
+  color: var(--dim);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9.5px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+/* 第三层：波。容器比通用规则更具体，确保同色细条不被 is-on/is-over 的边框色盖掉。 */
+.spawn-tide-waves {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.spawn-panel.is-waves .spawn-tide .spawn-wave-item {
+  border-left: 2px solid var(--tide-color);
+}
+.spawn-tide-add {
+  margin-top: 4px;
+  padding: 2px 6px;
+  font-size: 10px;
+}
+
+.g-popup-template { padding: 4px 8px; background: var(--surface); border: 1px solid var(--line); color: var(--order); cursor: pointer; }

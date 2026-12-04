@@ -1,0 +1,33 @@
+{
+  "name": "cunxu",
+  "private": true,
+  "version": "1.0.71-t11.6.8",
+  "type": "module",
+  "description": "Where Order Holds · 存序无终 — a modular tower defense game.",
+  "scripts": {
+    "dev": "node scripts/scan-audio.mjs && vite --host 127.0.0.1 --port 5199",
+    "build": "node scripts/build.mjs",
+    "preview": "vite preview --host 127.0.0.1 --port 5198",
+    "test": "vitest run --no-file-parallelism",
+    "typecheck": "tsc --noEmit",
+    "audio:scan": "node scripts/scan-audio.mjs"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  },
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "puppeteer-core": "^25.16.0",
+    "typescript": "^5.6.3",
+    "vite": "^6.0.7",
+    "vitest": "^2.1.8"
+  }
+}

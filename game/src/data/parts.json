@@ -1,0 +1,29 @@
+{
+    "bases":  [
+                  {
+                      "id":  "base-dawn",
+                      "name":  "初序基座",
+                      "range":  3.6,
+                      "structure":  520,
+                      "trait":  "射程 · 结构完整度"
+                  }
+              ],
+    "launchers":  [
+                      {
+                          "id":  "launcher-string",
+                          "name":  "弦式发射器",
+                          "interval":  0.62,
+                          "turn":  9,
+                          "trait":  "射速 · 转火"
+                      }
+                  ],
+    "projectiles":  [
+                        {
+                            "id":  "arrow-rough",
+                            "name":  "粗制箭矢",
+                            "damage":  18,
+                            "speed":  14,
+                            "trait":  "伤害 · 弹速"
+                        }
+                    ]
+}

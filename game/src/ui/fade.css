@@ -1,0 +1,115 @@
+/* T10.5 · 过场层：全黑、直角、只用灰 + 序青。
+   永远盖在最上面，但 pointer-events: none —— 不吞输入、不挡调试命令。 */
+
+.fade-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  /* 任何时刻这一层都是这个色，不许透出浏览器白底 */
+  background-color: var(--bg-deep, #0b0d10);
+  opacity: 0;
+  pointer-events: none;
+  will-change: opacity;
+  contain: strict;
+}
+
+.fade-layer.is-in {
+  animation: fade-in 220ms ease-out forwards;
+}
+
+.fade-layer.is-out {
+  animation: fade-out 260ms ease-in forwards;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.fade-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  user-select: none;
+}
+
+/* 序符号：与外壳标题同款菱形（直角旋转 45°），1.2s 一轮呼吸 */
+.fade-diamond {
+  width: 12px;
+  height: 12px;
+  border: 1px solid var(--order, #7fe6ff);
+  transform: rotate(45deg) scale(0.72);
+  opacity: 0.35;
+  animation: fade-breathe 1200ms ease-in-out infinite;
+}
+
+@keyframes fade-breathe {
+  0%,
+  100% {
+    transform: rotate(45deg) scale(0.72);
+    opacity: 0.35;
+  }
+  50% {
+    transform: rotate(45deg) scale(1);
+    opacity: 0.9;
+  }
+}
+
+.fade-label {
+  font: 11px/1.4 "Microsoft YaHei", "PingFang SC", sans-serif;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em; /* 补掉字距在末字后的视觉偏移 */
+  color: var(--gray-300, #7d868e);
+}
+
+/* 进度感：1px 细线走满一次过场，不是 spinner */
+.fade-track {
+  width: 108px;
+  height: 1px;
+  background: rgba(var(--dim-rgb, 138, 151, 163), 0.18);
+  overflow: hidden;
+}
+
+.fade-track i {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--order, #7fe6ff);
+  opacity: 0.55;
+  transform-origin: left center;
+  transform: scaleX(0);
+  animation: fade-progress 560ms linear forwards;
+}
+
+@keyframes fade-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-layer,
+  .fade-diamond,
+  .fade-track i {
+    animation: none !important;
+  }
+}

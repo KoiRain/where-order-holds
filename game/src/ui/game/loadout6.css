@@ -1,0 +1,109 @@
+/* T9.6 只在 T9.5.4 的界面上加了两样东西：附槽格子、模板条目两行。
+   节点尺寸/颜色/动效全部沿用 loadoutPanel.css 的 80 / 56，不在这里覆盖。 */
+
+/* ---- 附槽：挂在宿主右边横排，48px 一格，有几格画几格 ---- */
+.lo4-slot.lo4-attach { width: 40px; height: 40px; z-index: 5; }
+.lo4-slot.lo4-attach .lo4-label {
+  padding: 0 4px; line-height: 1.1; word-break: break-all;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
+}
+/* 48px 的格子画四角小标记会糊成一团 */
+.lo4-slot.lo4-attach.is-filled::after { display: none; }
+/* N04：空附槽 = 虚线框 + 中心小十字；编号退到右下角，别挡住十字 */
+.lo4-slot.lo4-attach.is-empty { border-style: dashed; border-color: var(--gray-500) !important; background-color: transparent; }
+.lo4-slot.lo4-attach.is-empty::before {
+  content: ""; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4px 0 0 -4px;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--gray-450), var(--gray-450)) center / 9px 1px no-repeat,
+    linear-gradient(var(--gray-450), var(--gray-450)) center / 1px 9px no-repeat;
+}
+.lo4-slot.lo4-attach.is-empty:hover::before {
+  background:
+    linear-gradient(var(--order), var(--order)) center / 9px 1px no-repeat,
+    linear-gradient(var(--order), var(--order)) center / 1px 9px no-repeat;
+}
+.lo4-slot.lo4-attach.is-empty .lo4-label {
+  position: absolute; right: 4px; bottom: 0; padding: 0;
+  font-size: 9px !important; line-height: 1; color: var(--gray-500);
+  display: block; overflow: visible; -webkit-line-clamp: unset;
+}
+/* 空附槽选中：虚线框仍在，但描边与十字提到序青（压过 .is-empty 的灰） */
+.lo4-slot.lo4-attach.is-empty.is-sel { border-color: var(--order) !important; }
+.lo4-slot.lo4-attach.is-empty.is-sel::before {
+  background:
+    linear-gradient(var(--order), var(--order)) center / 9px 1px no-repeat,
+    linear-gradient(var(--order), var(--order)) center / 1px 9px no-repeat;
+}
+.lo4-slot.lo4-attach.is-empty.is-sel .lo4-label { color: var(--order); }
+/* 多附槽时右上角写 2/5，告诉玩家这一格是第几个 */
+.lo4-att-badge {
+  position: absolute; right: -8px; top: -8px; z-index: 2; pointer-events: none;
+  padding: 0 4px; font-size: 9px; line-height: 12px; color: var(--dim);
+  background: var(--bg-deep); border: 1px solid var(--line);
+}
+/* N15：附槽只有 40px，4/5★ 的刻度环比大节点收一圈，免得压到上下相邻的格子 */
+.lo4-slot.lo4-attach.is-star4 { --ring-gap: 7px; --ring-gap-rev: 11px; }
+.lo4-slot.lo4-attach.is-star5,
+.lo4-slot.lo4-attach.is-star6 { --ring-gap: 8px; --ring-gap-rev: 12px; }
+.lo4-slot.lo4-attach.is-sel .lo4-att-badge { color: var(--order); border-color: var(--order); }
+
+.lo4-missing { margin: 8px 12px 0; color: var(--danger); font-size: 12px; line-height: 1.5; }
+.lo4-slot.is-end { border-style: dotted; opacity: 0.45; cursor: not-allowed; }
+.lo4-slot.is-empty .lo4-label { color: var(--gray-450); }
+
+/* 树的实况压成一行小字：树深 / 上限 / 能装 / 装不进去 —— 不跟上面四项实时属性抢位置 */
+.lo4-mini { margin: 0; color: var(--gray-400); font-size: 12px; line-height: 1.7; }
+.lo4-mini .is-dead { color: var(--danger); }
+
+/* 「三个根都是封口件」——这是提示，不是报错，用熵红提示 */
+.lo4-warn { margin: 8px 12px 0; padding: 8px 12px; border-left: 3px solid var(--danger);
+  background: rgba(var(--danger-rgb), 0.08); color: var(--danger-soft); font-size: 12px; line-height: 1.6; }
+
+/* ---- 模板（点塔心进来）---- */
+/* 一行两段：名字 + 「N 件 · 第 K 层」，按钮改成上下排 */
+.lo4-tpl-row { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.lo4-tpl-name { font-size: 14px; }
+.lo4-tpl-meta { color: var(--gray-400); font-size: 11px; font-variant-numeric: tabular-nums; }
+.lo4-tpl-row.is-sel .lo4-tpl-meta { color: var(--order); opacity: 0.75; }
+/* 正在看模板时，塔心亮起来（告诉玩家"从这里进来的"） */
+.lo4-tower.is-sel { border-color: var(--order); box-shadow: 0 0 16px -4px rgba(var(--order-rgb), 0.6); }
+
+/* ---- 接口对不上：不出现在候选里 ----
+   2026-11-10 Terry 定：「不用标红，不显示就行了。」
+   判定照旧（buildView 的 blocked），只是不往玩家眼前摆。 */
+
+/* ---- N14：同一配件换位 ----
+   第一击被「同一件不能同时占两个根槽」挡下 → 提示条转序青，候选卡片与目标槽一起脉冲；
+   第二击同一件才真正换。只加提示态，不动节点/卡片原有尺寸与动效。 */
+.lo4-msg.is-wait { color: var(--order-bright); }
+.lo4-item.is-replace {
+  border-color: var(--order-bright);
+  background: rgba(var(--order-rgb), 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--order-rgb), 0.28);
+}
+.lo4-item.is-replace .lo4-name {
+  color: var(--order-bright);
+  text-shadow: 0 0 8px rgba(var(--order-rgb), 0.55);
+}
+.lo4-item.is-replace::after {
+  content: "再次点按替换";
+  position: absolute; right: 64px; top: 5px; z-index: 2;
+  padding: 0 5px; font-size: 10px; line-height: 16px;
+  color: var(--order-bright); background: var(--bg-deep);
+  border: 1px solid var(--order); pointer-events: none;
+  animation: lo4-replace-blink 1s steps(2, end) infinite;
+}
+.lo4-slot.is-replace {
+  border-color: var(--order-bright) !important;
+  animation: lo4-replace-pulse 1s ease-in-out infinite;
+}
+.lo4-slot.is-replace .lo4-label { color: var(--order-bright); }
+@keyframes lo4-replace-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(var(--order-rgb), 0), 0 0 6px -2px var(--order); }
+  50% { box-shadow: 0 0 0 5px rgba(var(--order-rgb), 0.16), 0 0 18px -4px var(--order-bright); }
+}
+@keyframes lo4-replace-blink { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .lo4-slot.is-replace, .lo4-item.is-replace::after { animation: none; }
+}

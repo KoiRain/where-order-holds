@@ -1,0 +1,72 @@
+{
+  "version": "T11.2.12",
+  "codes": {
+    "CX2": "CX2:1.g.H4sIAAAAAAAACpVSwUrDQBT8FZnzHtKDre4f-A3Sw2u6bSKbbN3dtkLISYoH7yJeCiL0IMlVbQXBbzGm_oVs2mirIvS2vDczO2_eS0AmAk_QISOOuuDxUEoGrZQ1ruyT1qHQ4BhE41bYHQb9k8NTMAwk2Z7SUd3pS-p54ch11Pib0KNWU4YHSBmMXGmmDFYL4V4pg0-WpOqD73segzizIjahitdAKUZCgjcYYooEON4es_eri73Xh71i8lzkT8XLfTmZgSFWXWHAjxOQteQHkYjdbx7DgLT9wyXZwFUrw7qCpux_cj3LF3m8A3kjuRXZ3yS3V-Aq8i04T-rJl3lWLs7LPCunt9W81lU_FtfL_A4MWoxCFxx4k8FY0i6MRjtl295_6d3kZXa5u14d5E-9Yjov5rMd9Nxh-IGIqNqyXd9OR0mL9BPcBhtmnQIAAA.661b06dc",
+    "CX1": "CX1:1.r.eyJhc20iOnsiYmFzZUlkIjpudWxsLCJyb290cyI6eyJjYXJyaWVyIjoicG13N2lkdWhnajlxIiwicGxhdGZvcm0iOiJwbXc3aWdsYWYwaXYiLCJwb3dlciI6InBtdzdpZmE3NmxpOCJ9LCJzbG90cyI6e30sInRyZWUiOnt9fSwiY2F0YWxvZyI6NTAwLCJleHRlbnNpb25zIjp7fSwibGV2ZWwiOjEsIm5hbWUiOiLkuK3mlocgwrcg5YW85a655b-r54WnIiwibm9kZXMiOlt7ImF0dGFjaG1lbnRzIjowLCJwYXJ0IjoicG13N2lnbGFmMGl2IiwicGF0aCI6InAiLCJwb3J0cyI6MH0seyJhdHRhY2htZW50cyI6MCwicGFydCI6InBtdzdpZmE3NmxpOCIsInBhdGgiOiJ3IiwicG9ydHMiOjB9LHsiYXR0YWNobWVudHMiOjAsInBhcnQiOiJwbXc3aWR1aGdqOXEiLCJwYXRoIjoiYyIsInBvcnRzIjowfV0sInBhcnRzIjp7InBtdzdpZHVoZ2o5cSI6eyJuYW1lIjoi6K6t57uD566t55-iIiwibm90ZSI6Ium7mOiupCIsInJldmlzaW9uIjo2LCJzdGFycyI6WzFdfSwicG13N2lmYTc2bGk4Ijp7Im5hbWUiOiLorq3nu4Pnmq7nrYsiLCJub3RlIjoi6buY6K6kIiwicmV2aXNpb24iOjYsInN0YXJzIjpbMV19LCJwbXc3aWdsYWYwaXYiOnsibmFtZSI6Iuiuree7g-WfuuW6pyIsIm5vdGUiOiLpu5jorqQiLCJyZXZpc2lvbiI6Niwic3RhcnMiOlsxXX19LCJzY2hlbWEiOjEsInRvd2VyIjoiYm9sdCJ9.661b06dc",
+    "CX3": "CX3:1.g.H4sIAAAAAAAACpVSwUrDQBT8FZnzHtKDre4f-A3Sw2u6bSKbbN3dtkLISYoH7yJeCiL0IMlVbQXBbzGm_oVs2mirIvS2vDczO2_eS0AmAk_QISOOuuDxUEoGrZQ1ruyT1qHQ4BhE41bYHQb9k8NTMAwk2Z7SUd3pS-p54ch11Pib0KNWU4YHSBmMXGmmDFYL4V4pg0-WpOqD73segzizIjahitdAKUZCgjcYYooEON4es_eri73Xh71i8lzkT8XLfTmZgSFWXWHAjxOQteQHkYjdbx7DgLT9wyXZwFUrw7qCpux_cj3LF3m8A3kjuRXZ3yS3V-Aq8i04T-rJl3lWLs7LPCunt9W81lU_FtfL_A4MWoxCFxx4k8FY0i6MRjtl295_6d3kZXa5u14d5E-9Yjov5rMd9Nxh-IGIqNqyXd9OR0mL9BPcBhtmnQIAAA.661b06dc"
+  },
+  "snapshot": {
+    "asm": {
+      "baseId": null,
+      "roots": {
+        "carrier": "pmw7iduhgj9q",
+        "platform": "pmw7iglaf0iv",
+        "power": "pmw7ifa76li8"
+      },
+      "slots": {},
+      "tree": {}
+    },
+    "catalog": 500,
+    "extensions": {},
+    "level": 1,
+    "name": "中文 · 兼容快照",
+    "nodes": [
+      {
+        "attachments": 0,
+        "part": "pmw7iglaf0iv",
+        "path": "p",
+        "ports": 0
+      },
+      {
+        "attachments": 0,
+        "part": "pmw7ifa76li8",
+        "path": "w",
+        "ports": 0
+      },
+      {
+        "attachments": 0,
+        "part": "pmw7iduhgj9q",
+        "path": "c",
+        "ports": 0
+      }
+    ],
+    "parts": {
+      "pmw7iduhgj9q": {
+        "name": "训练箭矢",
+        "note": "默认",
+        "revision": 6,
+        "stars": [
+          1
+        ]
+      },
+      "pmw7ifa76li8": {
+        "name": "训练皮筋",
+        "note": "默认",
+        "revision": 6,
+        "stars": [
+          1
+        ]
+      },
+      "pmw7iglaf0iv": {
+        "name": "训练基座",
+        "note": "默认",
+        "revision": 6,
+        "stars": [
+          1
+        ]
+      }
+    },
+    "schema": 1,
+    "tower": "bolt"
+  }
+}

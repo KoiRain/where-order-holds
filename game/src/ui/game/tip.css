@@ -1,0 +1,78 @@
+/* T10.0.04：共用悬停详解气泡（调试中心 / 游戏属性控制器）。 */
+
+.tip-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tip-anchor {
+  display: none;
+}
+
+.tip-mark {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid var(--line-strong);
+  color: var(--faint);
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 9px;
+  line-height: 1;
+  cursor: help;
+  user-select: none;
+}
+.tip-mark:hover,
+.tip-mark:focus {
+  color: var(--order);
+  border-color: var(--order);
+  outline: none;
+}
+
+.tip-bubble {
+  display: none;
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 5px);
+  transform: translateX(-50%);
+  z-index: 90;
+  width: max-content;
+  max-width: 250px;
+  padding: 5px 7px;
+  border: 1px solid var(--order-ink);
+  background: rgba(var(--panel-3-rgb, 12 18 24), 0.98);
+  color: var(--text-muted);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  letter-spacing: 0;
+  text-align: left;
+  white-space: normal;
+  pointer-events: none;
+}
+
+.tip-wrap.is-below > .tip-bubble {
+  bottom: auto;
+  top: calc(100% + 5px);
+}
+
+.tip-wrap:hover > .tip-bubble,
+.tip-wrap:focus-within > .tip-bubble {
+  display: block;
+}
+
+.tip-bubble::before {
+  content: attr(data-bubble);
+}
+
+/* 靠近面板右边缘的字段：气泡向右展开，避免被裁掉 */
+.tip-wrap.tip-right > .tip-bubble {
+  left: auto;
+  right: 0;
+  transform: none;
+}

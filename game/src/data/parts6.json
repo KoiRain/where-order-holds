@@ -1,0 +1,2770 @@
+{
+  "version": 500,
+  "parts": [
+    {
+      "v": 6,
+      "star": 4,
+      "id": "pmw7l65tfk5l",
+      "name": "高压激光束",
+      "axis": "power",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "ports": 3,
+      "attach": 3,
+      "slotParts": [],
+      "effects": {
+        "发射": {
+          "t": "光速",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "作为载体时为射线",
+          "n": "",
+          "u": ""
+        },
+        "装填": {
+          "t": "按发力件本身的节奏",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "结构：3 个口 / 3 个附槽",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "stars": [
+        4,
+        5
+      ],
+      "axes": [
+        "power",
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 3,
+        "body": 2
+      },
+      "attachBy": {
+        "base": 3,
+        "body": 0
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "件"
+      ],
+      "self": [
+        "场"
+      ],
+      "need": [
+        "心",
+        "架"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 4,
+      "id": "pmw7kum00g64",
+      "name": "集束电流",
+      "axis": "carrier",
+      "pos": [
+        "base"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "ports": 4,
+      "attach": 3,
+      "slotParts": [],
+      "effects": {
+        "飞行": {
+          "t": "闪电形状",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "减速，造成电磁伤害",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "默认单体",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "弹速极快",
+          "n": "",
+          "u": ""
+        },
+        "装填": {
+          "t": "较慢",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "可以装载 分裂（击中分裂成多条细小电流） 穿透（弹跳） 连发等，只要合理",
+      "stars": [
+        4
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 4
+      },
+      "attachBy": {
+        "base": 3
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "件"
+      ],
+      "self": [
+        "场"
+      ],
+      "need": [
+        "心",
+        "架"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 5,
+      "id": "pmw7ktxz4yzd",
+      "name": "等离子体",
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "ports": 2,
+      "attach": 2,
+      "slotParts": [],
+      "effects": {
+        "发射": {
+          "t": "出手很快",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "团块状光浆，中心亮芯",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "命中时波及附近 2 个",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "一次命中同时波及 2 个；结构：2 个口 / 2 个附槽",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "落点留焦痕",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "等离子体本身是极高温的离子气体，极容易扩散。但如果加上“集束电流”形成的电磁场来死死约束并加速它，就能把一团狂暴的电浆压缩成一道笔直、高能、无坚不摧的“等离子射线”！被击中的目标不仅会被烧穿，还可能引发剧烈的电浆殉爆！",
+      "stars": [
+        5
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "件"
+      ],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "场"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pmw7k4t6twrw",
+      "name": "序流",
+      "axis": "carrier",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "ports": 8,
+      "attach": 5,
+      "slotParts": [],
+      "effects": {
+        "飞行": {
+          "t": "沿用上游的形态",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "结构：8 个口 / 5 个附槽",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "下限最低，上限最高",
+      "stars": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 8,
+        "body": 8
+      },
+      "attachBy": {
+        "base": 5,
+        "body": 5
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心",
+        "架",
+        "力",
+        "件",
+        "场"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7k46wzdb8",
+      "name": "投石机",
+      "axis": "power",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "ports": 2,
+      "attach": 1,
+      "slotParts": [],
+      "effects": {
+        "装填": {
+          "t": "缓慢，可以装填重型弹射物",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "抛物线飞行，射程+3",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "散布大，精度低",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "把目标沿路径推回 0.3 格；出手前蓄力 0.4s；结构：2 个口 / 1 个附槽",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "一条朝后的虚线",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "专门投重物",
+      "stars": [
+        2
+      ],
+      "axes": [
+        "power"
+      ],
+      "portsBy": {
+        "base": 2,
+        "body": 2
+      },
+      "attachBy": {
+        "base": 1,
+        "body": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "力"
+      ],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "心",
+        "架"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pmw7k27qifkm",
+      "name": "重石",
+      "axis": "carrier",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "ports": 2,
+      "attach": 1,
+      "slotParts": [],
+      "effects": {
+        "飞行": {
+          "t": "使用一般的发射弦距离极近",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "速度慢",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "伤害高，破甲能力强",
+          "n": "",
+          "u": ""
+        },
+        "装填": {
+          "t": "缓慢",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "stars": [
+        1
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 2,
+        "body": 2
+      },
+      "attachBy": {
+        "base": 1,
+        "body": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心",
+        "力"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7jz0zi6ts",
+      "name": "连发",
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "ports": 3,
+      "attach": 2,
+      "slotParts": [],
+      "effects": {
+        "装填": {
+          "t": "每次连续发射4发，等较长时间",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "一次开火打出 4 发（串行）；结构：3 个口 / 2 个附槽",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "沿用上游形态",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "随等级提升增加一次连发的量",
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 3
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pmw7jyup2oap",
+      "name": "抑制器",
+      "axis": "carrier",
+      "pos": [
+        "attach"
+      ],
+      "kind": "attach",
+      "form": null,
+      "ports": 0,
+      "attach": 0,
+      "slotParts": [
+        "any"
+      ],
+      "effects": {
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "命中半径 ×0.85；**不允许**随塔等级提升而改数值（分裂量/穿透次数固定为默认值）",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "不留痕：它只是把范围收小",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "不允许宿主节点随塔等级提升而改变效果（如分裂量，穿透次数等，都固定为默认值）",
+      "stars": [
+        1
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {},
+      "attachBy": {},
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [],
+      "need": [
+        "力",
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7jx3d7wfs",
+      "name": "多发",
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "ports": 3,
+      "attach": 2,
+      "slotParts": [],
+      "effects": {
+        "装填": {
+          "t": "默认2发",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "一次开火同时打出 4 发（扇面散开）；结构：3 个口 / 2 个附槽",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "沿用上游形态",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "发射时同时射出2发及以上的弹射物，根据等级增加",
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 3
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 4,
+      "id": "pmw7ju8g55qu",
+      "name": "属性晶核-高能",
+      "axis": "carrier",
+      "pos": [
+        "body",
+        "attach"
+      ],
+      "kind": "body",
+      "form": "end",
+      "ports": 0,
+      "attach": 1,
+      "slotParts": [
+        "tip"
+      ],
+      "effects": {
+        "飞行": {
+          "t": "减少，不稳定",
+          "n": "",
+          "u": ""
+        },
+        "装填": {
+          "t": "减缓",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "减速 40%，持续 1.2s；结构：0 个口 / 1 个附槽",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "减缓，不稳定",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "可以作为附槽，也可以直接发射",
+      "stars": [
+        4
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 0
+      },
+      "attachBy": {
+        "body": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7jqpl79g8",
+      "name": "蕴能晶体",
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "ports": 2,
+      "attach": 3,
+      "slotParts": [],
+      "effects": {
+        "装填": {
+          "t": "减缓",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "能量链上一层：下游接上的东西伤害 ×1.15（51 A32 保底效果）",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "效果根据插槽决定（只能装晶核类）",
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 3
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "件"
+      ],
+      "self": [
+        "场"
+      ],
+      "need": [
+        "场"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7jopnij6t",
+      "name": "穿透",
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "ports": 3,
+      "attach": 2,
+      "slotParts": [],
+      "effects": {
+        "命中": {
+          "t": "命中后继续前进",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "伤害梯度减少",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "穿越点留贯穿孔",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "沿用上游形态",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "随塔的升级增加穿透次数，最低1次",
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 3
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7jl8ajkas",
+      "name": "分裂",
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "ports": 3,
+      "attach": 2,
+      "slotParts": [],
+      "effects": {
+        "命中": {
+          "t": "命中后分裂成多个",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "分裂后伤害梯度减少",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "沿用上游形态",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "塔升级会自动增加一次分裂的量，最低2个（想要多次分裂的话装 分裂 和 穿透，穿透次数决定分裂次数）",
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 3
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 4,
+      "id": "pmw7jjv4rntq",
+      "name": "弹道追踪-持续",
+      "axis": "carrier",
+      "pos": [
+        "attach"
+      ],
+      "kind": "attach",
+      "form": null,
+      "ports": 0,
+      "attach": 0,
+      "slotParts": [
+        "tip"
+      ],
+      "effects": {
+        "飞行": {
+          "t": "持续追踪当前敌人",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "把直射改成全域追踪：目标跑到哪，弹跟到哪",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "stars": [
+        4
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {},
+      "attachBy": {},
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7ipn70df1",
+      "name": "弹道追踪-单次",
+      "axis": "carrier",
+      "kind": "attach",
+      "form": null,
+      "ports": 0,
+      "attach": 0,
+      "effects": {
+        "飞行": {
+          "t": "每次发射都重新瞄准",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "把直射改成一次修正：打偏了也能咬住",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "比如装载到“分裂”上，分裂出的箭矢会再瞄准一次",
+      "pos": [
+        "attach"
+      ],
+      "slotParts": [
+        "mid"
+      ],
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {},
+      "attachBy": {},
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7ioe2gh0g",
+      "name": "反曲",
+      "axis": "power",
+      "kind": "attach",
+      "form": null,
+      "ports": 0,
+      "attach": 0,
+      "effects": {
+        "装填": {
+          "t": "减缓",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "弹速增加",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "射程增加",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "伤害增加",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "作为弦的发射方式",
+      "pos": [
+        "attach"
+      ],
+      "slotParts": [
+        "root"
+      ],
+      "stars": [
+        2
+      ],
+      "axes": [
+        "power"
+      ],
+      "portsBy": {},
+      "attachBy": {},
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "力"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7ilwblm7u",
+      "name": "钢珠",
+      "axis": "carrier",
+      "kind": "base",
+      "form": "fork",
+      "ports": 2,
+      "attach": 0,
+      "effects": {
+        "飞行": {
+          "t": "作为弹射物时：小圆珠，细而快",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "作为弹射物时：单体命中；作为弹头，与火药一起装填时：击中后作为高速飞弹攻击半径0.5格的其他目标，同时减少箭头对单体的物理伤害",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "挂在装药链末端：把一次大爆炸换成多次小命中，适合清小群",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "出手普通",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "pos": [
+        "base",
+        "attach"
+      ],
+      "slotParts": [
+        "tip"
+      ],
+      "stars": [
+        2
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 2
+      },
+      "attachBy": {
+        "base": 0
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心",
+        "力"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7ilkbqbgp",
+      "name": "火药",
+      "axis": "carrier",
+      "kind": "attach",
+      "form": null,
+      "ports": 0,
+      "attach": 0,
+      "effects": {
+        "命中": {
+          "t": "命中后产生半径0.75格的爆炸，减少物理shang'hai",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "装在「装药弹头」的附槽里，把单体命中变成一圈爆炸",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "落点留一圈焦痕",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "pos": [
+        "attach"
+      ],
+      "slotParts": [
+        "tip"
+      ],
+      "stars": [
+        2
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {},
+      "attachBy": {},
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pmw7ihu4y1hz",
+      "name": "装药弹头",
+      "axis": "carrier",
+      "kind": "body",
+      "form": "fork",
+      "ports": 2,
+      "attach": 3,
+      "effects": {
+        "装填": {
+          "t": "减缓",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "根据附槽",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "根据附槽",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "根据附槽",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "不涉及（纯结构件）",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "不涉及（纯结构件）",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "附槽可填各种东西：比如火药（炸弹），火药+钢珠（榴弹），点燃（火焰箭）等",
+      "pos": [
+        "body"
+      ],
+      "slotParts": [],
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 3
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7ihbbxve2",
+      "name": "制式基座",
+      "axis": "platform",
+      "kind": "base",
+      "form": "fork",
+      "ports": 2,
+      "attach": 1,
+      "effects": {
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "基准平台：2 口 1 槽，不加数值——所有\"标准塔\"的起点",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        2
+      ],
+      "axes": [
+        "platform"
+      ],
+      "portsBy": {
+        "base": 2
+      },
+      "attachBy": {
+        "base": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "力",
+        "件"
+      ],
+      "self": [
+        "架"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pmw7iglaf0iv",
+      "name": "训练基座",
+      "axis": "platform",
+      "kind": "base",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "effects": {
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "教学件：只提供结构，不加任何数值——它是「塔本身照常开火」的基准线",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "默认",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        1
+      ],
+      "axes": [
+        "platform"
+      ],
+      "portsBy": {
+        "base": 0
+      },
+      "attachBy": {
+        "base": 0
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "架"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7ifu1x8zc",
+      "name": "制式长弦",
+      "axis": "power",
+      "kind": "base",
+      "form": "fork",
+      "ports": 2,
+      "attach": 1,
+      "effects": {
+        "装填": {
+          "t": "按发力件本身的节奏",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "基准动力：2 口 1 槽，不加数值——所有\"标准弓\"的起点",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        2
+      ],
+      "axes": [
+        "power"
+      ],
+      "portsBy": {
+        "base": 2
+      },
+      "attachBy": {
+        "base": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "力"
+      ],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pmw7ifa76li8",
+      "name": "训练皮筋",
+      "axis": "power",
+      "kind": "base",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "effects": {
+        "装填": {
+          "t": "按发力件本身的节奏",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "教学件：只提供结构，不加任何数值——基准线的一部分",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "默认",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        1
+      ],
+      "axes": [
+        "power"
+      ],
+      "portsBy": {
+        "base": 0
+      },
+      "attachBy": {
+        "base": 0
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 2,
+      "id": "pmw7iehb6gty",
+      "name": "制式箭矢",
+      "axis": "carrier",
+      "kind": "base",
+      "form": "fork",
+      "ports": 2,
+      "attach": 1,
+      "effects": {
+        "飞行": {
+          "t": "细长箭形（杆 + 三角箭头 + 尾羽），按飞行方向旋转",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "基准载体：2 口 1 槽，不加数值——所有\"标准弹\"的起点",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        2
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 2
+      },
+      "attachBy": {
+        "base": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pmw7iduhgj9q",
+      "name": "训练箭矢",
+      "axis": "carrier",
+      "kind": "base",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "effects": {
+        "发射": {
+          "t": "出手普通",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "细长箭形（杆 + 三角箭头 + 尾羽），按飞行方向旋转",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "教学件：最朴素的载体，不加任何附加效果——基准线的一部分",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "默认",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        1
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 0
+      },
+      "attachBy": {
+        "base": 0
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "id": "pv2-02",
+      "name": "气压风箱",
+      "v": 6,
+      "axes": [
+        "power"
+      ],
+      "axis": "power",
+      "pos": [
+        "base"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "portsBy": {
+        "base": 2
+      },
+      "attachBy": {
+        "base": 1
+      },
+      "ports": 2,
+      "attach": 1,
+      "stars": [
+        2
+      ],
+      "star": 2,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "力"
+      ],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "心",
+        "架"
+      ],
+      "effects": {
+        "装填": {
+          "t": "一冲程两发（burst 2），两发间隔极短",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "初速中等偏快；散布比长弦大",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "直线",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "单发威力低于长弦，靠数量补",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "气动推力：连胜在射速，败在散射与单发"
+    },
+    {
+      "id": "pv2-03",
+      "name": "磁轨加速器",
+      "v": 6,
+      "axes": [
+        "power"
+      ],
+      "axis": "power",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "portsBy": {
+        "base": 1,
+        "body": 1
+      },
+      "attachBy": {
+        "base": 2,
+        "body": 2
+      },
+      "ports": 1,
+      "attach": 2,
+      "stars": [
+        5
+      ],
+      "star": 5,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "力"
+      ],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "心",
+        "架",
+        "场"
+      ],
+      "effects": {
+        "装填": {
+          "t": "慢：要先把轨道充起来",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "弹速全表最高，出手即到",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "纯直线，不抛不弯",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "一发穿过两个（pierce 2）",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "每穿一个 −20%",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "轨道余辉 0.15s（不是地面痕迹）",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "need 含「场」：既能直接接塔心，也能接在集束电流 / 高压激光束后面（场 → 力）"
+    },
+    {
+      "id": "pv2-08",
+      "name": "燃油罐",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "portsBy": {
+        "base": 2,
+        "body": 1
+      },
+      "attachBy": {
+        "base": 1,
+        "body": 1
+      },
+      "ports": 2,
+      "attach": 1,
+      "stars": [
+        3
+      ],
+      "star": 3,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心",
+        "力"
+      ],
+      "effects": {
+        "装填": {
+          "t": "极慢",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "重、慢",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "弧形下坠（罐子不直飞）",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "无伤害",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "在原地留下半径为1.5格的油圈，持续3秒",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "命中时波及附近 3 个",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "直接作为发射物没有真伤害，搭配“火药”“火属性晶核”等引火类附槽件可以打出燃烧，给进入焦油范围内的敌人附加灼烧伤害"
+    },
+    {
+      "id": "pv2-10",
+      "name": "捕网",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "base",
+        "body"
+      ],
+      "kind": "base",
+      "form": "fork",
+      "portsBy": {
+        "base": 1,
+        "body": 1
+      },
+      "attachBy": {
+        "base": 2,
+        "body": 1
+      },
+      "ports": 1,
+      "attach": 2,
+      "stars": [
+        2
+      ],
+      "star": 2,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心",
+        "力"
+      ],
+      "effects": {
+        "装填": {
+          "t": "慢",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "慢，网在飞行中张开",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "直线，横向铺开",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "命中点 0.8 格内一起被罩住",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "减速 85%，1.5s；伤害很低",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "用「减速 85%」表达束缚，不新增定身机制；要真定身见 57 号 Q6"
+    },
+    {
+      "id": "pv2-15",
+      "name": "谐振腔",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "ports": 2,
+      "attach": 2,
+      "stars": [
+        4
+      ],
+      "star": 4,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "件"
+      ],
+      "self": [
+        "场"
+      ],
+      "need": [
+        "场"
+      ],
+      "effects": {
+        "装填": {
+          "t": "蓄 0.4s 再放",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "放出的能量更整",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "笔直",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "射程 +0.6 格",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "腔体余辉 0.3s",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "场 → 场。和 聚焦环 叠加时：谐振腔管射程、聚焦环管穿透与束径"
+    },
+    {
+      "id": "pv2-16",
+      "name": "聚焦环",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 1
+      },
+      "ports": 2,
+      "attach": 1,
+      "stars": [
+        5
+      ],
+      "star": 5,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "件"
+      ],
+      "self": [
+        "场"
+      ],
+      "need": [
+        "场"
+      ],
+      "effects": {
+        "发射": {
+          "t": "束径收细，弹速更高",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "纯直线，无拖尾",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "细束穿过两个",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "每穿一个 −15%",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "焦痕",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "场 → 场。能量链的中段：集束电流 → 谐振腔 → 聚焦环 → 离子束"
+    },
+    {
+      "id": "pv2-17",
+      "name": "离子束",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 2
+      },
+      "ports": 2,
+      "attach": 2,
+      "stars": [
+        5,
+        6
+      ],
+      "star": 5,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "场"
+      ],
+      "effects": {
+        "装填": {
+          "t": "一次 3 连，整轮装填 +25%",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "三束细流几乎同时出去",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "笔直",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "每束单体",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "单发轻，靠串数",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "场 → 件，能量链的末端：必须接在「场」后面，不能当根"
+    },
+    {
+      "id": "pv2-21",
+      "name": "回响",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "fork",
+      "portsBy": {
+        "body": 2
+      },
+      "attachBy": {
+        "body": 1
+      },
+      "ports": 2,
+      "attach": 1,
+      "stars": [
+        3
+      ],
+      "star": 3,
+      "slotParts": [],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ],
+      "effects": {
+        "飞行": {
+          "t": "弹体完全沿宿主，不自己飞",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "当场结算原伤害，并记住这一只",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "0.25s 后对同一目标补一次 50% 伤害",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "命中点浮起一个 1.5px 小方框，0.25s 淡出",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "复用 splash 的 delay（键集不变）：delay + targets 1 + 不写 radius = 对原目标补刀，不是范围"
+    },
+    {
+      "id": "pv2-23",
+      "name": "哨戒",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "attach"
+      ],
+      "kind": "attach",
+      "form": null,
+      "portsBy": {},
+      "attachBy": {},
+      "ports": 0,
+      "attach": 0,
+      "stars": [
+        2
+      ],
+      "star": 2,
+      "slotParts": [
+        "any"
+      ],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [],
+      "need": [
+        "架"
+      ],
+      "effects": {
+        "生效": {
+          "t": "先打离塔最远的那只（射程 +2，专管远处）",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "装填": {
+          "t": "装填时间 ×1.15（更慢，作为代价）",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "effects2": {
+        "目标": {
+          "t": "优先打远程目标",
+          "n": "",
+          "u": ""
+        }
+      }
+    },
+    {
+      "v": 6,
+      "star": 6,
+      "stars": [
+        6
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "id": "pmwdbsbs05ty",
+      "name": "维度坍缩奇点",
+      "axis": "carrier",
+      "pos": [
+        "base"
+      ],
+      "kind": "base",
+      "form": "end",
+      "ports": 0,
+      "attach": 2,
+      "portsBy": {
+        "base": 0
+      },
+      "attachBy": {
+        "base": 2
+      },
+      "slotParts": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心",
+        "场"
+      ],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "effects": {
+        "装填": {
+          "t": "极慢：要先让奇点稳定下来",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "弹体拖着被拉弯的周围空间出去",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "笔直，慢，沿途轻微吸入",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "落点范围内瞬间坍缩，范围内敌人直接抹除",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "落点留下一小片坍缩区，进入该区的敌人持续被抹除（有时间上限）",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "空间裂痕：一圈向内塌陷的黑环，缓慢合拢",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "一个约束有维度奇点的发射物，使周遭空间坍缩成低维，瞬间秒杀范围内的敌人，并在一定范围内持续对进入的敌人秒杀。"
+    },
+    {
+      "v": 6,
+      "star": 1,
+      "id": "pv3-03",
+      "name": "碎石弹",
+      "axis": "carrier",
+      "kind": "base",
+      "form": "fork",
+      "ports": 1,
+      "attach": 0,
+      "effects": {
+        "装填": {
+          "t": "普通",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "普通",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "直线",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "击中后有少量弹片飞出，半径0.5格",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "有破甲能力",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "落点留焦痕",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        1
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 1
+      },
+      "attachBy": {
+        "base": 0
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pv4-02",
+      "name": "钟摆臂",
+      "axis": "power",
+      "kind": "base",
+      "form": "fork",
+      "ports": 1,
+      "attach": 1,
+      "effects": {
+        "装填": {
+          "t": "慢：摆一个来回才发一次",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "初速高，出手重",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "抛物线，射程 +4格",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "结构：1 个口 / 1 个附槽",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "2★ 的抛射动力：比「投石机」少一个口，换回一格附槽。",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        3
+      ],
+      "axes": [
+        "power"
+      ],
+      "portsBy": {
+        "base": 1
+      },
+      "attachBy": {
+        "base": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [
+        "力"
+      ],
+      "self": [
+        "力"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "v": 6,
+      "star": 3,
+      "id": "pv5-03",
+      "name": "棱镜座",
+      "axis": "carrier",
+      "kind": "base",
+      "form": "fork",
+      "ports": 1,
+      "attach": 1,
+      "effects": {
+        "装填": {
+          "t": "普通",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "射程 +0.8 格；1 个分叉 + 1 格附槽",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "笔直的细光束，几乎无拖尾",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "能量链的入门根：3★ 就能起步（以前能量只能 4★ 起）。",
+      "pos": [
+        "base"
+      ],
+      "slotParts": [],
+      "stars": [
+        3
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "portsBy": {
+        "base": 1
+      },
+      "attachBy": {
+        "base": 1
+      },
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "场"
+      ],
+      "need": [
+        "心"
+      ]
+    },
+    {
+      "id": "pv7-01",
+      "name": "残血处决者",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "attach"
+      ],
+      "kind": "attach",
+      "form": null,
+      "portsBy": {},
+      "attachBy": {},
+      "ports": 0,
+      "attach": 0,
+      "stars": [
+        2
+      ],
+      "star": 2,
+      "slotParts": [
+        "any"
+      ],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [],
+      "need": [
+        "件"
+      ],
+      "effects": {
+        "生效": {
+          "t": "先打血最少的那只：专挑快死的补刀，不跟队友抢满血的",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "effects2": {
+        "目标": {
+          "t": "优先击打低血量目标",
+          "n": "",
+          "u": ""
+        }
+      }
+    },
+    {
+      "id": "pv7-02",
+      "name": "重瞄锤",
+      "v": 6,
+      "axes": [
+        "carrier"
+      ],
+      "axis": "carrier",
+      "pos": [
+        "attach"
+      ],
+      "kind": "attach",
+      "form": null,
+      "portsBy": {},
+      "attachBy": {},
+      "ports": 0,
+      "attach": 0,
+      "stars": [
+        3
+      ],
+      "star": 3,
+      "slotParts": [
+        "any"
+      ],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [
+        "件"
+      ],
+      "need": [
+        "件"
+      ],
+      "effects": {
+        "生效": {
+          "t": "改成先打血最多的那只：场上谁血最厚就先招呼谁"
+        },
+        "命中": {
+          "t": "单体命中",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "T9.12 机制件：targeting:'hp'。只改挑谁，不改弹道与伤害。",
+      "effects2": {
+        "目标": {
+          "t": "优先攻击血量最高的目标",
+          "n": "",
+          "u": ""
+        }
+      }
+    },
+    {
+      "id": "pv7-04",
+      "name": "看守者-低智能",
+      "v": 6,
+      "axes": [
+        "power"
+      ],
+      "axis": "power",
+      "pos": [
+        "attach"
+      ],
+      "kind": "attach",
+      "form": null,
+      "portsBy": {},
+      "attachBy": {},
+      "ports": 0,
+      "attach": 0,
+      "stars": [
+        2
+      ],
+      "star": 2,
+      "slotParts": [
+        "any"
+      ],
+      "tags": [],
+      "slotTags": [],
+      "attachClasses": [],
+      "self": [],
+      "need": [
+        "力"
+      ],
+      "effects": {
+        "生效": {
+          "t": "先打离序锚直线最近的那只（不走路径算，看的是直线）",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "",
+      "effects2": {
+        "目标": {
+          "t": "优先攻击距离序锚直线目标近的敌人",
+          "n": "",
+          "u": ""
+        }
+      }
+    },
+    {
+      "v": 6,
+      "id": "pv11ore01",
+      "name": "钻头",
+      "tower": "ore",
+      "star": 1,
+      "stars": [
+        1
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "portsBy": {},
+      "attachBy": {},
+      "slotParts": [],
+      "self": [
+        "件"
+      ],
+      "need": [],
+      "tags": [
+        "采矿"
+      ],
+      "slotTags": [],
+      "attachClasses": [],
+      "effects": {
+        "装填": {
+          "t": "采集间隔 ×0.8（6 秒 → 4.8 秒）",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "不发射弹丸",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "无弹道",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "不对熵体造成伤害",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "挖得更勤：同一段时间多采一轮",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "矿点不枯竭，可反复采集",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "资源塔·采集"
+    },
+    {
+      "v": 6,
+      "id": "pv11ore02",
+      "name": "矿斗",
+      "tower": "ore",
+      "star": 1,
+      "stars": [
+        1
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "portsBy": {},
+      "attachBy": {},
+      "slotParts": [],
+      "self": [
+        "件"
+      ],
+      "need": [],
+      "tags": [
+        "采矿"
+      ],
+      "slotTags": [],
+      "attachClasses": [],
+      "effects": {
+        "装填": {
+          "t": "采集节奏不变（6 秒）",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "不发射弹丸",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "无弹道",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "不对熵体造成伤害",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "每次基础产出 +1 基础矿物",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "矿点不枯竭，可反复采集",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "资源塔·采集"
+    },
+    {
+      "v": 6,
+      "id": "pv11ore03",
+      "name": "分选盘",
+      "tower": "ore",
+      "star": 2,
+      "stars": [
+        2
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "portsBy": {},
+      "attachBy": {},
+      "slotParts": [],
+      "self": [
+        "件"
+      ],
+      "need": [],
+      "tags": [
+        "采矿"
+      ],
+      "slotTags": [],
+      "attachClasses": [],
+      "effects": {
+        "装填": {
+          "t": "采集节奏不变（6 秒）",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "不发射弹丸",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "无弹道",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "不对熵体造成伤害",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "矿脉出高阶矿产的概率 35% → 55%",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "只改概率，不改每次的基础矿物",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "资源塔·采集"
+    },
+    {
+      "v": 6,
+      "id": "pv11ore04",
+      "name": "矿灯",
+      "tower": "ore",
+      "star": 2,
+      "stars": [
+        2
+      ],
+      "axes": [
+        "carrier"
+      ],
+      "pos": [
+        "body"
+      ],
+      "kind": "body",
+      "form": "end",
+      "ports": 0,
+      "attach": 0,
+      "portsBy": {},
+      "attachBy": {},
+      "slotParts": [],
+      "self": [
+        "件"
+      ],
+      "need": [],
+      "tags": [
+        "采矿"
+      ],
+      "slotTags": [],
+      "attachClasses": [],
+      "effects": {
+        "装填": {
+          "t": "采集节奏不变（6 秒）",
+          "n": "",
+          "u": ""
+        },
+        "发射": {
+          "t": "不发射弹丸",
+          "n": "",
+          "u": ""
+        },
+        "飞行": {
+          "t": "无弹道",
+          "n": "",
+          "u": ""
+        },
+        "命中": {
+          "t": "不对熵体造成伤害",
+          "n": "",
+          "u": ""
+        },
+        "生效": {
+          "t": "每次采集有 25% 概率额外 +1 基础矿物",
+          "n": "",
+          "u": ""
+        },
+        "残留": {
+          "t": "概率触发，不保证每轮都多一块",
+          "n": "",
+          "u": ""
+        }
+      },
+      "note": "资源塔·采集"
+    }
+  ]
+}

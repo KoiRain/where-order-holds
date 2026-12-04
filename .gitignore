@@ -1,0 +1,8 @@
+node_modules/
+.tmp/
+.shots/
+*.local
+.env*
+**/data/profile.json
+**/data/tester-work.json
+*.tmp

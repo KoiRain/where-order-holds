@@ -1,0 +1,109 @@
+/* T11α-e：纹样笔面板 —— 浮在格子旁边的小面板，不做整页模态 */
+.ore-art-panel {
+  position: fixed;
+  z-index: 34;
+  width: 232px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  background: rgba(var(--surface-rgb), 0.97);
+  border: 1px solid var(--order-ink);
+  color: var(--text);
+  font-size: 11px;
+  user-select: none;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+}
+
+.ore-art-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ore-art-title {
+  flex: 1;
+  font-family: var(--mono);
+  letter-spacing: 0.04em;
+  color: var(--order);
+  white-space: nowrap;
+}
+
+.ore-art-close {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--dim);
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.ore-art-close:hover {
+  border-color: var(--order-ink);
+  color: var(--text);
+}
+
+.ore-art-thick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.ore-art-thick button {
+  padding: 3px 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--dim);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ore-art-thick button.is-on {
+  border-color: var(--order-ink);
+  color: var(--order);
+  background: var(--panel-4);
+}
+
+.ore-art-grid {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.ore-art-bg {
+  fill: var(--panel-4);
+}
+
+.ore-art-gridlines line {
+  stroke: var(--line);
+  stroke-width: 0.25;
+}
+
+.ore-art-block {
+  fill: var(--order);
+  fill-opacity: 0.75;
+}
+
+.ore-art-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.ore-art-actions button {
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--text);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ore-art-actions button:hover {
+  border-color: var(--order-ink);
+}

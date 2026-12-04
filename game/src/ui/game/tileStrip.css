@@ -1,0 +1,117 @@
+/* 编辑器底部：地块引导条 */
+.tile-strip {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  z-index: 30;
+  display: flex;
+  gap: 6px;
+  padding: 6px 8px;
+  background: rgba(var(--surface-rgb), 0.94);
+  border: 1px solid var(--line);
+}
+
+/* T11α-d：两段（地图搭建 / 功能玩法），段内数字键各从 1 排号 */
+/* T11α-j：两段做成框上方的横页签 */
+.tile-strip {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.tile-tabs {
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tile-tab {
+  flex: 0 0 auto;
+  padding: 3px 10px 4px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--dim);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.tile-tab:hover { color: var(--text); }
+
+.tile-tab.is-on {
+  color: var(--order);
+  border-bottom-color: var(--order);
+}
+
+.tile-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tile-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 4px 6px 3px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dim, var(--dim));
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tile-item:hover {
+  border-color: var(--order-ink);
+  color: var(--text, var(--text));
+}
+
+.tile-item.is-on {
+  border-color: var(--order, var(--order));
+  background: rgba(var(--order-rgb), 0.08);
+  color: var(--order, var(--order));
+}
+
+.tile-swatch {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: block;
+  border: 1px solid var(--line);
+}
+
+.tile-item.is-on .tile-swatch {
+  border-color: var(--order, var(--order));
+}
+
+.tile-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tile-key {
+  position: absolute;
+  right: 1px;
+  bottom: 0;
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 9px;
+  line-height: 1;
+  color: var(--text-bright);
+  background: rgba(var(--black-rgb), 0.55);
+  padding: 0 2px;
+}
+
+/* 当前段 + 段内光标：Tab 切段后亮到该段第一颗；按数字键后跟着换 */
+.tile-key.is-cursor {
+  color: var(--order, var(--order));
+  background: rgba(var(--order-rgb), 0.22);
+  box-shadow: 0 0 0 1px var(--order, var(--order)) inset;
+}
+
+.tile-name {
+  letter-spacing: 0.06em;
+}

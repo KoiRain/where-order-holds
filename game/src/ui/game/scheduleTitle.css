@@ -1,0 +1,445 @@
+.spawn-entry-title {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 6px 8px 8px;
+  border: 1px solid var(--line);
+}
+
+.spawn-entry-title legend {
+  padding-inline: 4px;
+  color: var(--order);
+  font-size: 11px;
+}
+
+.spawn-entry-title input {
+  width: 100%;
+  min-width: 0;
+}
+
+.spawn-entry-subtitle {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+}
+
+.schedule-title {
+  --title-ink: #def7ff;
+  --title-line: #7fe6ff;
+  --title-font: clamp(30px, 6vw, 76px);
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0 6vw 10vh;
+  overflow: hidden;
+  isolation: isolate;
+  pointer-events: none;
+  animation: schedule-title-enter calc(.22 * var(--beat)) ease-out backwards, schedule-title-leave var(--fade) calc(var(--title-time) - var(--fade)) ease-in forwards;
+}
+
+.schedule-title.is-preview {
+  position: fixed;
+  z-index: 110;
+}
+
+.schedule-title--grand { --title-font: clamp(38px, 8.2vw, 105px); }
+.schedule-title--epic { --title-font: clamp(44px, 10vw, 144px); }
+
+.schedule-title__veil,
+.schedule-title__dawn {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+
+.schedule-title__veil {
+  background: radial-gradient(ellipse 50% 24% at 50% 45%, #050a115e, transparent);
+}
+
+.schedule-title--grand .schedule-title__veil {
+  background: radial-gradient(ellipse 62% 34% at 50% 45%, #06111b80, transparent);
+}
+
+.schedule-title--epic .schedule-title__veil {
+  background: radial-gradient(ellipse 52% 32% at 50% 45%, #071724a6 4%, #050a1160 47%, transparent 100%);
+}
+
+.schedule-title__frame {
+  position: relative;
+  width: min(100%, 76rem);
+  display: grid;
+  justify-items: center;
+  gap: clamp(8px, 1.7vh, 20px);
+  text-align: center;
+}
+
+.schedule-title--grand .schedule-title__frame {
+  --title-jolt: 1.5px;
+  animation: schedule-title-jolt calc(.38 * var(--beat)) calc(.12 * var(--beat)) ease-out both;
+}
+
+.schedule-title--epic .schedule-title__frame {
+  --title-jolt: 4px;
+  animation: schedule-title-jolt calc(.56 * var(--beat)) calc(.17 * var(--beat)) ease-out both;
+}
+
+.schedule-title__caption {
+  max-width: min(100%, 42rem);
+  padding-inline-start: .34em;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: #bddeeb;
+  font-size: clamp(12px, 1.5vw, 20px);
+  font-weight: 650;
+  letter-spacing: .34em;
+  text-shadow: 0 2px 8px #02050a, 0 0 16px #02050a;
+}
+
+/* Stack complete text runs: outline, ink and polish share shaping and line breaks,
+   including mixed scripts. Only the ink is actual, accessible content. */
+.schedule-title__text {
+  display: grid;
+  animation: schedule-title-settle calc(.85 * var(--beat)) cubic-bezier(.18,.68,.26,1) backwards,
+    schedule-title-release var(--fade) calc(var(--title-time) - var(--fade)) ease-in forwards;
+  max-width: 100%;
+  min-width: 0;
+  font-size: max(20px, calc(var(--title-font) * var(--title-size)));
+  font-weight: 800;
+  letter-spacing: .12em;
+  line-height: 1.18;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: var(--title-ink);
+  filter: drop-shadow(0 .035em .035em #020810);
+}
+
+.schedule-title__text > span {
+  grid-area: 1 / 1;
+  min-width: 0;
+  padding-inline-start: .12em;
+}
+.title-engraving::before, .title-glint::before { content: attr(data-ink); }
+
+.schedule-title--brief .title-ink {
+  animation: schedule-title-ink-rise calc(.32 * var(--beat)) ease-out both;
+}
+
+.schedule-title--grand .schedule-title__text,
+.schedule-title--epic .schedule-title__text {
+  font-family: 'Songti SC', 'Noto Serif CJK SC', SimSun, serif;
+  font-weight: 900;
+  --engrave-time: calc(.59 * var(--beat));
+  --fill-delay: calc(.32 * var(--beat));
+}
+
+.title-engraving {
+  color: transparent;
+  -webkit-text-stroke: max(1px, .018em) #a1eaff;
+  filter: drop-shadow(0 .025em #315c6b);
+  animation: schedule-title-engrave var(--engrave-time) ease-out both;
+}
+
+.schedule-title--grand .title-ink,
+.schedule-title--epic .title-ink {
+  background: linear-gradient(175deg, #fff 12%, #def7ff 55%, #84bfd1 100%);
+  background-clip: text;
+  color: transparent;
+  animation: schedule-title-ink-rise calc(.6 * var(--beat)) var(--fill-delay) cubic-bezier(.21,.64,.27,1) both;
+}
+
+.schedule-title--epic .schedule-title__text {
+  --engrave-time: calc(.85 * var(--beat));
+  --fill-delay: calc(.49 * var(--beat));
+  filter: drop-shadow(0 .032em #234655) drop-shadow(0 .055em .045em #050a10);
+}
+
+.schedule-title--epic .title-engraving { -webkit-text-stroke: max(1.3px, .026em) #a5eaff; }
+
+.schedule-title--epic .title-ink {
+  /* A bright upper face, a cut at the midline, and fine diagonal tooling. */
+  background-image:
+    repeating-linear-gradient(124deg, transparent 0 .067em, #203b4d25 .071em .08em),
+    linear-gradient(174deg, #fff 9%, #dbf8ff 39%, #8ec4d3 50%, #3b697b 50.8%, #a5d9e8 53%, #edfaff 68%, #89bfce 94%);
+  animation-name: schedule-title-inlay;
+  animation-duration: calc(.84 * var(--beat));
+}
+
+.title-glint {
+  color: transparent;
+  background: linear-gradient(110deg, transparent 43%, #c1efff99 48%, white 50%, #c1efff88 51%, transparent 56%) 100% 0 / 280% 100% no-repeat;
+  background-clip: text;
+  animation: schedule-title-polish calc(.94 * var(--beat)) calc(1.18 * var(--beat)) ease-in-out both;
+}
+
+.schedule-title__ornament,
+.schedule-title__horizon {
+  width: min(48vw, 25rem);
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--title-line), transparent);
+  animation: schedule-title-rule calc(.66 * var(--beat)) cubic-bezier(.17,.83,.28,1) both;
+}
+
+.schedule-title__ornament {
+  display: grid;
+  place-items: center;
+  width: min(37vw, 21rem);
+  background: linear-gradient(90deg, transparent, #7fe6ff80 44%, transparent 47% 53%, #7fe6ff80 56%, transparent);
+}
+
+.schedule-title__ornament i {
+  width: 7px;
+  height: 7px;
+  margin-top: -3px;
+  transform: rotate(45deg);
+  border: 1px solid var(--title-line);
+  box-shadow: 0 0 14px #7fe6ffa3;
+}
+
+.schedule-title--grand .schedule-title__horizon { width: min(64vw, 41rem); }
+.schedule-title--epic .schedule-title__horizon {
+  width: min(86vw, 65rem);
+  height: 2px;
+  box-shadow: 0 0 18px #7fe6ff7a;
+}
+
+.schedule-title__horizon {
+  position: relative;
+  overflow: hidden;
+}
+
+.schedule-title__horizon::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 30%;
+  content: '';
+  background: linear-gradient(90deg, transparent, #effcff, transparent);
+  animation: schedule-title-sweep calc(1 * var(--beat)) calc(.27 * var(--beat)) cubic-bezier(.25,.5,.45,1) both;
+}
+
+.schedule-title--grand .schedule-title__horizon::after,
+.schedule-title--epic .schedule-title__horizon::after {
+  width: 45%;
+  animation-duration: calc(1.35 * var(--beat));
+}
+
+.schedule-title--epic .schedule-title__horizon::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 22%;
+  content: '';
+  background: linear-gradient(90deg, transparent, #7fe6ff, #effcff, transparent);
+  animation: schedule-title-sweep calc(1.65 * var(--beat)) calc(.5 * var(--beat)) cubic-bezier(.25,.5,.45,1) reverse both;
+}
+
+.schedule-title__impact {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: grid;
+  place-items: center;
+  transform: translateY(-5vh);
+}
+
+.schedule-title__shockwave {
+  grid-area: 1 / 1;
+  width: min(37vw, 58vh);
+  aspect-ratio: 1;
+  border: 1px solid #7fe6ffac;
+  box-shadow: 0 0 12px #7fe6ff52, inset 0 0 16px #7fe6ff45;
+  animation: schedule-title-shockwave calc(.92 * var(--beat)) calc(.13 * var(--beat)) cubic-bezier(.15,.65,.27,1) both;
+}
+
+.schedule-title--epic .schedule-title__shockwave {
+  width: min(54vw, 76vh);
+  border-color: #d4f8ff;
+  box-shadow: 0 0 24px #7fe6ff93, inset 0 0 34px #7fe6ff65;
+  animation-duration: calc(1.18 * var(--beat));
+  animation-delay: calc(.19 * var(--beat));
+}
+
+.schedule-title--epic .schedule-title__shockwave--echo {
+  border-color: #7fe6ff80;
+  animation-delay: calc(.42 * var(--beat));
+  animation-duration: calc(1.5 * var(--beat));
+}
+
+.schedule-title--grand .schedule-title__impact::after,
+.schedule-title--epic .schedule-title__impact::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  background: linear-gradient(90deg, transparent, #7fe6ff23 46%, #c8f5ff55 51%, transparent 57%);
+  mask-image: radial-gradient(ellipse 68% 25% at 50% 50%, #000, transparent);
+  animation: schedule-title-glint calc(1.35 * var(--beat)) calc(.24 * var(--beat)) ease-out both;
+}
+
+.schedule-title--epic .schedule-title__impact::after {
+  background: linear-gradient(90deg, transparent, #7fe6ff32 40%, #dcfaff7a 51%, transparent 60%);
+  mask-image: radial-gradient(ellipse 80% 37% at 50% 50%, #000, transparent);
+  animation-duration: calc(1.7 * var(--beat));
+}
+
+.schedule-title__dawn {
+  opacity: .12;
+  mask-image: radial-gradient(ellipse 55% 53% at 50% 48%, #000 9%, #000c 38%, transparent 95%);
+  animation: schedule-title-dawn calc(1.25 * var(--beat)) ease-out both;
+}
+
+.schedule-title__rays {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 38% 11% at 50% 48%, #b7efff90, #7fe6ff24 46%, transparent 100%),
+    conic-gradient(from -58deg at 50% 48%, transparent 0deg, #7fe6ff30 6deg, transparent 11deg 29deg, #7fe6ff67 41deg, transparent 46deg 65deg, #7fe6ff42 75deg, transparent 81deg 101deg, #7fe6ff47 114deg, transparent 119deg 175deg, #7fe6ff21 180deg, transparent 186deg 258deg, #7fe6ff2b 264deg, transparent 270deg);
+}
+
+.schedule-title__ring {
+  position: absolute;
+  top: 48%;
+  left: 50%;
+  width: min(58vw, 78vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(45deg);
+  outline: 1px solid #7fe6ff39;
+  outline-offset: .85rem;
+  border: 1px solid #7fe6ff84;
+  box-shadow: inset 0 0 90px #7fe6ff27;
+  animation: schedule-title-ring calc(1.3 * var(--beat)) cubic-bezier(.13,.68,.21,1) both;
+}
+
+@keyframes schedule-title-enter { from { opacity: 0; } to { opacity: 1; } }
+@keyframes schedule-title-leave { from { opacity: 1; } to { opacity: 0; } }
+
+/* The word has weight before the ink arrives, then settles without a hard stop. */
+@keyframes schedule-title-settle {
+  from { transform: translateY(.15em) scale(.962); }
+  68% { transform: translateY(-.014em) scale(1.005); }
+  to { transform: none; }
+}
+@keyframes schedule-title-release { to { transform: translateY(-.05em) scale(1.012); } }
+
+.spawn-entry-notes { grid-column: 1 / -1; display: grid; gap: 4px; font-size: 11px; }
+.spawn-entry-notes textarea { width: 100%; box-sizing: border-box; resize: vertical; font: inherit; }
+
+.schedule-title__notes {
+  position: relative;
+  display: grid;
+  gap: .22em;
+  width: min(100%, 38em);
+  margin: calc(-1 * clamp(8px, 1.7vh, 20px)) 0 0;
+  padding: .48em .4em .2em;
+  overflow: hidden;
+  list-style: none;
+  font-size: clamp(13px, min(2.2vw, 2.8vh), 25px);
+  line-height: 1.35;
+  color: #d7eff5;
+  text-shadow: 0 1px 3px #02070c, 0 0 6px #02070c;
+}
+.schedule-title__notes li {
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  animation: schedule-note-drop var(--note-fall) cubic-bezier(.22,.62,.27,1) both;
+}
+@keyframes schedule-note-drop {
+  from { opacity: 0; transform: translateY(var(--drop-from, -100%)); }
+  45% { opacity: .46; }
+  80% { opacity: 1; transform: translateY(.06em); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes schedule-title-engrave {
+  from { clip-path: polygon(-18% 0, -18% 0, -36% 100%, -36% 100%); }
+  to { clip-path: polygon(-18% 0, 120% 0, 102% 100%, -36% 100%); }
+}
+
+@keyframes schedule-title-ink-rise {
+  from { clip-path: inset(100% -2% 0); }
+  to { clip-path: inset(-2%); }
+}
+
+@keyframes schedule-title-inlay {
+  from { clip-path: polygon(-35% 0, -35% 0, -3% 100%, -35% 100%); }
+  to { clip-path: polygon(-35% 0, 104% 0, 136% 100%, -35% 100%); }
+}
+
+@keyframes schedule-title-polish {
+  from { background-position: 100% 0; }
+  to { background-position: 0% 0; }
+}
+
+@keyframes schedule-title-rule {
+  from { opacity: 0; transform: scaleX(.12); }
+  to { opacity: 1; transform: scaleX(1); }
+}
+
+@keyframes schedule-title-dawn {
+  from { opacity: 0; }
+  28% { opacity: .76; }
+  to { opacity: .12; }
+}
+
+@keyframes schedule-title-ring {
+  from { opacity: 0; transform: translate(-50%, -50%) rotate(45deg) scale(.45); }
+  35% { opacity: 1; }
+  to { opacity: .64; transform: translate(-50%, -50%) rotate(45deg) scale(1); }
+}
+
+@keyframes schedule-title-jolt {
+  0% { transform: none; }
+  12% { transform: translate(calc(var(--title-jolt) * -.75), calc(var(--title-jolt) * .6)); }
+  25% { transform: translate(var(--title-jolt), calc(var(--title-jolt) * -.5)); }
+  39% { transform: translate(calc(var(--title-jolt) * -.5), calc(var(--title-jolt) * .4)); }
+  57% { transform: translate(calc(var(--title-jolt) * .28), calc(var(--title-jolt) * -.2)); }
+  74% { transform: translate(calc(var(--title-jolt) * -.13), 0); }
+  100% { transform: none; }
+}
+
+@keyframes schedule-title-shockwave {
+  0% { opacity: 0; transform: rotate(45deg) scale(.22); }
+  16% { opacity: .8; }
+  60% { opacity: .36; }
+  100% { opacity: 0; transform: rotate(45deg) scale(1.75); }
+}
+
+@keyframes schedule-title-sweep {
+  from { transform: translateX(-110%); }
+  to { transform: translateX(470%); }
+}
+
+@keyframes schedule-title-glint {
+  0% { opacity: 0; transform: translateX(-42%) skewX(-16deg); }
+  35% { opacity: .85; }
+  100% { opacity: 0; transform: translateX(42%) skewX(-16deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-title__notes li,
+  .schedule-title__text,
+  .schedule-title .title-engraving,
+  .schedule-title .title-ink,
+  .schedule-title__ornament,
+  .schedule-title__horizon,
+  .schedule-title__dawn,
+  .schedule-title__ring,
+  .schedule-title--grand .schedule-title__frame,
+  .schedule-title--epic .schedule-title__frame { animation: none; }
+
+  .schedule-title .title-glint,
+  .schedule-title__impact,
+  .schedule-title__horizon::before,
+  .schedule-title__horizon::after { display: none; }
+}
+
+@media (forced-colors: active) {
+  .schedule-title .title-ink { color: CanvasText; background: none; animation: none; }
+  .schedule-title .title-engraving, .schedule-title .title-glint { display: none; }
+}

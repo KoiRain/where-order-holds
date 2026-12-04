@@ -1,0 +1,193 @@
+{
+  "slots": [
+    { "id": "projectile", "name": "弹射物" },
+    { "id": "launcher", "name": "弹射器" },
+    { "id": "base", "name": "基座" },
+    { "id": "arrowhead", "name": "箭头" },
+    { "id": "arrowshaft", "name": "箭身" },
+    { "id": "arrowfletch", "name": "箭尾" },
+    { "id": "attachment", "name": "附着" }
+  ],
+  "items": [
+    {
+      "id": "arrow-basic",
+      "name": "箭矢",
+      "slot": "projectile",
+      "isDefault": true,
+      "children": ["arrowhead", "arrowshaft", "arrowfletch"],
+      "mods": {},
+      "desc": "粗糙但可靠。"
+    },
+    {
+      "id": "shot-stone",
+      "name": "石弹",
+      "slot": "projectile",
+      "isDefault": false,
+      "children": [],
+      "mods": { "damageMul": 1.15, "intervalMul": 1.08 },
+      "desc": "更重的一团石头，砸得响，装填慢。"
+    },
+    {
+      "id": "cluster-crystal",
+      "name": "晶簇",
+      "slot": "projectile",
+      "isDefault": false,
+      "children": [],
+      "mods": { "damageMul": 1.3, "speedMul": 0.9 },
+      "desc": "整块棱晶，飞得慢。"
+    },
+    {
+      "id": "band-rubber",
+      "name": "皮筋",
+      "slot": "launcher",
+      "isDefault": true,
+      "children": [],
+      "mods": {},
+      "desc": "拉得开就行。"
+    },
+    {
+      "id": "string-steel",
+      "name": "钢弦",
+      "slot": "launcher",
+      "isDefault": false,
+      "children": [],
+      "mods": { "intervalMul": 0.9, "structureMul": 0.95 },
+      "desc": "回弹更快，也更磨机座。"
+    },
+    {
+      "id": "coil-torsion",
+      "name": "扭簧",
+      "slot": "launcher",
+      "isDefault": false,
+      "children": [],
+      "mods": { "intervalMul": 0.82, "damageMul": 0.95 },
+      "desc": "拧得紧，力气反过来吃一点伤害。"
+    },
+    {
+      "id": "block-wood",
+      "name": "木块",
+      "slot": "base",
+      "isDefault": true,
+      "children": [],
+      "mods": {},
+      "desc": "垫得住。"
+    },
+    {
+      "id": "base-stone",
+      "name": "石座",
+      "slot": "base",
+      "isDefault": false,
+      "children": [],
+      "mods": { "structureMul": 1.2, "intervalMul": 1.04 },
+      "desc": "更沉，转火慢一点。"
+    },
+    {
+      "id": "base-crystal",
+      "name": "晶座",
+      "slot": "base",
+      "isDefault": false,
+      "children": [],
+      "mods": { "structureMul": 1.1, "rangeAdd": 0.4, "speedMul": 0.95 },
+      "desc": "棱晶托底，射得远一点。"
+    },
+    {
+      "id": "head-iron",
+      "name": "铁箭头",
+      "slot": "arrowhead",
+      "isDefault": false,
+      "children": ["attachment"],
+      "mods": { "damageMul": 1.2 },
+      "desc": "伤 +20%。"
+    },
+    {
+      "id": "head-stone",
+      "name": "石箭头",
+      "slot": "arrowhead",
+      "isDefault": false,
+      "children": ["attachment"],
+      "mods": { "damageMul": 1.1 },
+      "desc": "伤 +10%。"
+    },
+    {
+      "id": "head-crystal",
+      "name": "晶箭头",
+      "slot": "arrowhead",
+      "isDefault": false,
+      "children": ["attachment"],
+      "mods": { "damageMul": 1.05 },
+      "desc": "破甲 50%（本版占位）。"
+    },
+    {
+      "id": "shaft-wood",
+      "name": "木杆",
+      "slot": "arrowshaft",
+      "isDefault": false,
+      "children": [],
+      "mods": { "speedMul": 1.05 },
+      "desc": "轻，飞得快。"
+    },
+    {
+      "id": "shaft-stone",
+      "name": "石杆",
+      "slot": "arrowshaft",
+      "isDefault": false,
+      "children": [],
+      "mods": { "damageMul": 1.05, "speedMul": 0.95 },
+      "desc": "重，砸得实。"
+    },
+    {
+      "id": "shaft-iron",
+      "name": "铁杆",
+      "slot": "arrowshaft",
+      "isDefault": false,
+      "children": [],
+      "mods": { "rangeAdd": 0.2 },
+      "desc": "直，够远。"
+    },
+    {
+      "id": "fletch-feather",
+      "name": "羽",
+      "slot": "arrowfletch",
+      "isDefault": false,
+      "children": [],
+      "mods": { "rangeAdd": 0.3 },
+      "desc": "稳，射得远。"
+    },
+    {
+      "id": "fletch-cloth",
+      "name": "布",
+      "slot": "arrowfletch",
+      "isDefault": false,
+      "children": [],
+      "mods": { "intervalMul": 0.97 },
+      "desc": "轻，装填快一丝。"
+    },
+    {
+      "id": "attach-bomb",
+      "name": "炸弹",
+      "slot": "attachment",
+      "isDefault": false,
+      "children": [],
+      "mods": { "damageMul": 1.15, "structureMul": 0.92 },
+      "desc": "伤 +15%，机座受一点累。"
+    },
+    {
+      "id": "attach-rune",
+      "name": "属性石",
+      "slot": "attachment",
+      "isDefault": false,
+      "children": [],
+      "mods": { "rangeAdd": 0.3, "intervalMul": 1.05 },
+      "desc": "射程 +0.3 格，射速 -5%。"
+    },
+    {
+      "id": "attach-enchant",
+      "name": "附魔",
+      "slot": "attachment",
+      "isDefault": false,
+      "children": [],
+      "mods": { "speedMul": 1.1 },
+      "desc": "弹速 +10%。"
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "towers": [
+    {
+      "id": "bolt",
+      "name": "弹射塔",
+      "hotkey": "1",
+      "cost": 40,
+      "type": "bolt",
+      "baseId": "base-dawn",
+      "launcherId": "launcher-string",
+      "projectileId": "arrow-rough"
+    },
+    {
+      "id": "ore",
+      "name": "资源塔",
+      "hotkey": "2",
+      "cost": 40,
+      "type": "ore",
+      "baseId": "base-dawn",
+      "launcherId": "launcher-string",
+      "projectileId": "arrow-rough"
+    }
+  ]
+}

@@ -61,12 +61,11 @@ import {
 import { cellCenterOf, mapBounds } from '../core/map'
 import {
 
-  normalizeBalance,
   patchBalanceGlobals,
 } from '../core/balance'
 import { findLevel, findSector, makeConfig } from '../data'
 import { TEST_BUILD } from '../buildFlags'
-import { TILE_LABELS, TILE_ORE, TILE_VEIN } from '../core/types'
+import { TILE_ANCHOR, TILE_LABELS, TILE_ORE, TILE_VEIN } from '../core/types'
 import type {
   BalanceConfig,
   DifficultyId,
@@ -83,6 +82,8 @@ import { Renderer, oreProgramBlocksOf, type Camera, type HoverState, type ViewSt
 import { play, playCues, playEnd } from '../audio/sfx'
 import type { Settings } from '../save/types'
 import type { InfoView, ResultView } from '../ui/contracts'
+import '../ui/game/battle-optical.css'
+import { OpticalBeam } from '../ui/game/OpticalBeam'
 import { TopHud } from '../ui/game/TopHud'
 import { InfoPopup } from '../ui/game/InfoPopup'
 import { LoadoutPanel6 } from '../ui/game/LoadoutPanel6'
@@ -93,6 +94,7 @@ import { PARTS6 } from '../data/parts6'
 import { ResultOverlay } from '../ui/game/ResultOverlay'
 import { Toast } from '../ui/game/Toast'
 import { MapEditorBar } from '../ui/game/MapEditorBar'
+import { LiveRunBar } from '../ui/game/LiveRunBar'
 import { useTunables } from '../ui/game/TunablesContext'
 import { towersWithBuildCost } from '../data/towers'
 import { FADE_LABELS, useFade } from '../ui/FadeLayer'
@@ -110,8 +112,6 @@ import { scheduleTitlePosition, scheduleTitlesAt, type ScheduleTitleCue, type Sc
 import { loadTunables, persistTunables } from '../ui/game/tunablesStore'
 import { loadBalance, persistBalance } from '../save/balance'
 import {
-  clearSchedule,
-  clearSpawnPlan,
   defaultPlan,
   exportPlan,
   growPlan,
@@ -136,7 +136,8 @@ import { PauseOverlay } from '../ui/game/PauseOverlay'
 import { TowerStrip } from '../ui/game/TowerStrip'
 import { escAction, pauseExitLabel } from './interaction'
 import { bumpSpeed, cycleSpeed, nextFrameDeadline, runFrame } from './loop'
-import { pressTowerKey, shouldExitAfterPlace, towerRange, tryPlaceTower } from './placement'
+import { towerForHotkey, towerRange, tryPlaceTower } from './placement'
+import { beginBoardPress, dragDelta, isBoardClick, type BoardPress } from './boardPress'
 import {
   addDiscoveredJunctions,
   addJunctionGroup,
@@ -151,7 +152,6 @@ import {
   randomOreArtBlocks,
   removeJunction,
   removeJunctionGroup,
-  draftFromRegion,
   ensureBounds,
   setOreArtBlocks,
   shiftStateForGrow,
@@ -235,7 +235,6 @@ interface Props {
   startInEditor?: boolean
 }
 
-const DRAG_THRESHOLD = 4
 
 
 
@@ -270,7 +269,7 @@ export function GameScreen({
   const gameRef = useRef<GameState | null>(null)
   if (!gameRef.current) {
     const saved = loadSavedDraft(levelId)
-    loadTunables()
+    // main.tsx has loaded the live tunables; reloading here notifies App during render.
     const bootCfg = makeConfig(levelId, difficulty)
     const savedPlan = loadSpawnPlan(levelId)
     gameRef.current = createGame(
@@ -300,6 +299,8 @@ export function GameScreen({
   const editRef = useRef<EditSession | null>(null)
   const editSaveErrorRef = useRef(false)
   const scheduleDraftRef = useRef<ScheduleDef | null>(null)
+  /** 地图草稿的落盘合流计时器（120ms） */
+  const draftSaveTimer = useRef(0)
   const xHeldRef = useRef(false)
   const blocksOnRef = useRef(false)
   const debugPathRef = useRef(false)
@@ -312,16 +313,7 @@ export function GameScreen({
     showRanges: settings.ranges,
     editor: null,
   })
-  const dragRef = useRef<{
-    active: boolean
-    moved: boolean
-    lastX: number
-    lastY: number
-    startX: number
-    startY: number
-    pointerId: number
-    button: number
-  } | null>(null)
+  const dragRef = useRef<BoardPress | null>(null)
   const pausedRef = useRef(false)
   /**
    * `/stop`：世界冻结，但不锁界面（仍可建造 / 升级 / 装配）。
@@ -365,7 +357,7 @@ export function GameScreen({
   /** T5 B2：放置态（选中的塔；null = 没在放置） */
   const [placingId, setPlacingId] = useState<string | null>(null)
   const placingRef = useRef<string | null>(null)
-  placingRef.current = placingId
+  // 输入状态只在事件里同步更新，渲染不能把它回写成旧值。
   const [speed, setSpeedState] = useState<number>(settings.speed)
   const [selection, setSelection] = useState<Selection | null>(null)
   /** selection 的实时镜像：键盘处理里要读最新值（闭包里拿不到） */
@@ -451,44 +443,53 @@ export function GameScreen({
    * 打开 = 图编也放行世界；关掉 = 恢复图编冻结与正常漏怪规则。
    * 只改运行时状态，不写盘、不改关卡数据。
    */
+  /** 演算开新局（由 reloadRun 注入，避免声明顺序问题） */
+  const liveRestartRef = useRef<(() => boolean) | null>(null)
+
   const setRealtime = useCallback(
     (on: boolean) => {
       const st = gameRef.current
       if (!st) return
-      st.realtime = on
-      realtimeRef.current = on
-      if (on) {
-        // 万一进图编前序锚已经碎了，至少给 1 点，别一开演算就判负
-        if (st.integrity <= 0) st.integrity = 1
-        setPaused(false)
-      } else {
+      if (!on) {
+        st.realtime = false
+        realtimeRef.current = false
         setPaused(true)
         setSpeed(Math.min(3, speedRef.current))
+        setSnap(makeSnapshot(st))
+        return
       }
-      setSnap(makeSnapshot(st))
+      // 演算从零开始计：用图编里当前的地图与刷怪方案重开一局，再放行时间轴。
+      // （reloadRun 声明在后面，走 ref 拿，避免 deps 里的暂时性死区）
+      const restart = liveRestartRef.current
+      if (!restart || !restart()) {
+        setToast({ id: Date.now() + Math.random(), text: '无法重开本局 · 演算未开始' })
+        return
+      }
+      const fresh = gameRef.current!
+      fresh.realtime = true
+      realtimeRef.current = true
+      // 万一进图编前序锚已经碎了，至少给 1 点，别一开演算就判负
+      if (fresh.integrity <= 0) fresh.integrity = 1
+      // 演算不等部署：勾选框、Enter 两条入口都必须把时间轴放开
+      if (fresh.deployPending) deploy(fresh)
+      setPaused(false)
+      setSnap(makeSnapshot(fresh))
     },
     [setPaused, setSpeed],
   )
 
   /** 放置态对应的塔定义 */
-  const placingDef: TowerDef | null = placingId ? (towers.find((t) => t.id === placingId) ?? null) : null
-
-  const togglePlacing = useCallback((def: TowerDef) => {
-    setPlacingId((cur) => (cur === def.id ? null : def.id))
-    setSelection(null)
+  const changePlacing = useCallback((def: TowerDef | null) => {
+    const next = def?.id ?? null
+    if (placingRef.current === next) return
+    placingRef.current = next
+    const state = gameRef.current
+    viewRef.current.placing = def && state ? { range: towerRange(state, def) } : null
+    if (def) setSelection(null)
+    setPlacingId(next)
   }, [])
 
-  /**
-   * 干净退出放塔态。
-   *
-   * 「弱模式」的唯一出口：清 placingId（引导条高亮）、清渲染层的放置预览
-   * （view.placing）、清 ref 的即时值 —— 三处一起走，避免下一帧又冒出来。
-   */
-  const exitPlacing = useCallback(() => {
-    placingRef.current = null
-    viewRef.current.placing = null
-    setPlacingId(null)
-  }, [])
+  const exitPlacing = useCallback(() => changePlacing(null), [changePlacing])
 
   const setPauseModal = useCallback((v: boolean) => {
     pauseModalRef.current = v
@@ -530,6 +531,28 @@ export function GameScreen({
   const showToast = useCallback((text: string) => {
     setToast({ id: Date.now() + Math.random(), text })
   }, [])
+
+  /**
+   * 图编里 Enter 的两种作用：没演算就开始，正在演算就结束。
+   * 开始 = 放开世界 + 收回两个控制窗口；结束 = 停表、退回编辑布局。
+   */
+  const toggleLiveRun = useCallback(() => {
+    const st = gameRef.current
+    if (!editRef.current || !st) return
+    if (realtimeRef.current) {
+      setRealtime(false)
+      showToast('演算结束 · 回到图编')
+      return
+    }
+    // 演算不等部署：还没按过「部署完毕」也直接把时间轴放开，否则一波熵体都不会出生。
+    if (st.deployPending && st.phase === 'running') {
+      deploy(st)
+      setSnap(makeSnapshot(st))
+    }
+    setRealtime(true)
+    play('uiOpen')
+    showToast('实时演算 · 空格暂停 · Enter 结束')
+  }, [setRealtime, showToast])
 
   /**
    * T5 G5：换属性覆盖层。
@@ -1016,7 +1039,13 @@ export function GameScreen({
           slowRef.current = 1
         }
         playEnd(state.phase === 'won')
-        onRunEndRef.current(state)
+        if (editRef.current) {
+          // 图编/演算里不弹结算画面：停在最后一帧，等人自己决定继续还是结束演算
+          setPaused(true)
+          showToast(state.phase === 'won' ? '演算结束 · 序锚守住了（已暂停）' : '演算结束 · 序锚碎了（已暂停）')
+        } else {
+          onRunEndRef.current(state)
+        }
       }
 
       const view = viewRef.current
@@ -1117,11 +1146,11 @@ export function GameScreen({
 
   // ---------------------------------------------------------------- 坐标
 
-  const eventWorld = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+  const eventWorld = useCallback((e: ReactPointerEvent<HTMLCanvasElement>, clientX = e.clientX, clientY = e.clientY) => {
     const state = gameRef.current!
     const rect = e.currentTarget.getBoundingClientRect()
-    const sx = e.clientX - rect.left
-    const sy = e.clientY - rect.top
+    const sx = clientX - rect.left
+    const sy = clientY - rect.top
     const cam = camRef.current
     const wx = (sx - cam.x) / cam.scale
     const wy = (sy - cam.y) / cam.scale
@@ -1150,6 +1179,12 @@ export function GameScreen({
     const edit = editRef.current
     if (!edit) return
     if (changed) {
+      // 地图改动立刻排队落盘，不等每秒的兜底写盘
+      window.clearTimeout(draftSaveTimer.current)
+      draftSaveTimer.current = window.setTimeout(() => {
+        const cur = editRef.current
+        if (cur) saveDraft(levelId, cur.draft)
+      }, 120)
       const plan = spawnPlanRef.current
       if (plan) {
         const next = pruneSpawnCells(plan, edit.draft)
@@ -1192,7 +1227,7 @@ export function GameScreen({
       patternMode: edit.patternMode,
       oreArt: cloneOreArt(edit.draft.oreArt),
     })
-  }, [changePlan])
+  }, [changePlan, levelId])
 
   /**
    * 地图长网格之后，一次性把三样东西对齐：
@@ -1284,17 +1319,18 @@ export function GameScreen({
       if (edit) {
         // 平移只留：中键拖动 / Shift+左键拖动（空格已解绑）
         const pan = e.button === 1 || (e.button === 0 && e.shiftKey)
-        if (pan) {
-          dragRef.current = {
-            active: true,
-            moved: false,
-            lastX: e.clientX,
-            lastY: e.clientY,
-            startX: e.clientX,
-            startY: e.clientY,
-            pointerId: e.pointerId,
-            button: e.button,
+        // 演算中只许看：平移照旧，笔刷一律不落地，免得一边跑一边把地图改了
+        if (realtimeRef.current) {
+          if (pan) {
+            dragRef.current = beginBoardPress(e, false)
+            e.currentTarget.setPointerCapture(e.pointerId)
+          } else {
+            showToast('演算中不改地图 · 先结束演算')
           }
+          return
+        }
+        if (pan) {
+          dragRef.current = beginBoardPress(e, false)
           e.currentTarget.setPointerCapture(e.pointerId)
           return
         }
@@ -1396,16 +1432,7 @@ export function GameScreen({
         return
       }
 
-      dragRef.current = {
-        active: true,
-        moved: false,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        startX: e.clientX,
-        startY: e.clientY,
-        pointerId: e.pointerId,
-        button: e.button,
-      }
+      dragRef.current = beginBoardPress(e, e.button === 0 && placingRef.current !== null)
       e.currentTarget.setPointerCapture(e.pointerId)
     },
     [deleteTowerForEdit, eventWorld, exitPlacing, openOrePanel, pushHistory, rebaseAfterGrow, showToast, syncEditor],
@@ -1425,9 +1452,22 @@ export function GameScreen({
       hoverRef.current = { cell: { x: c.x, y: c.y }, ok: true, reason: '' }
       return
     }
-    const check = buildCheck(state, c.x, c.y, placingDef?.cost, placingDef?.type ?? 'bolt')
+    const placingNow = towersRef.current.find(t => t.id === placingRef.current)
+    const check = buildCheck(state, c.x, c.y, placingNow?.cost, placingNow?.type ?? 'bolt')
     hoverRef.current = { cell: { x: c.x, y: c.y }, ok: check.ok, reason: check.reason }
-  }, [eventWorld, placingDef])
+  }, [eventWorld])
+
+  const panBoard = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const drag = dragRef.current
+    if (!drag) return
+    const delta = dragDelta(drag, e)
+    if (!delta) return
+    camRef.current.x += delta.x
+    camRef.current.y += delta.y
+    const vp = rendererRef.current?.viewport
+    if (vp) clampCamera(vp.w, vp.h)
+    e.currentTarget.style.cursor = 'grabbing'
+  }, [clampCamera])
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLCanvasElement>) => {
@@ -1462,38 +1502,14 @@ export function GameScreen({
         }
         // 选区待第二点时，拖动也要实时更新预览矩形与宽高
         if (edit.anchor && !edit.stroke) syncEditor(false)
-        const drag = dragRef.current
-        if (drag?.active && drag.moved) {
-          camRef.current.x += e.clientX - drag.lastX
-          camRef.current.y += e.clientY - drag.lastY
-          const vp = rendererRef.current?.viewport
-          if (vp) clampCamera(vp.w, vp.h)
-        }
-        if (drag) {
-          drag.lastX = e.clientX
-          drag.lastY = e.clientY
-          if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) >= DRAG_THRESHOLD) drag.moved = true
-        }
+        panBoard(e)
         return
       }
 
+      panBoard(e)
       updateHover(e)
-      const drag = dragRef.current
-      if (!drag || !drag.active) return
-      const dx = e.clientX - drag.lastX
-      const dy = e.clientY - drag.lastY
-      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) >= DRAG_THRESHOLD) drag.moved = true
-      if (drag.moved) {
-        camRef.current.x += dx
-        camRef.current.y += dy
-        const vp = rendererRef.current?.viewport
-        if (vp) clampCamera(vp.w, vp.h)
-        e.currentTarget.style.cursor = 'grabbing'
-      }
-      drag.lastX = e.clientX
-      drag.lastY = e.clientY
     },
-    [clampCamera, deleteTowerForEdit, eventWorld, syncEditor, updateHover],
+    [deleteTowerForEdit, eventWorld, panBoard, syncEditor, updateHover],
   )
 
   /**
@@ -1527,24 +1543,23 @@ export function GameScreen({
     [select],
   )
 
+  const endBoardPress = useCallback((e: ReactPointerEvent<HTMLCanvasElement>) => {
+    const press = dragRef.current
+    if (press && press.pointerId !== e.pointerId) return null
+    dragRef.current = null
+    if (editRef.current) editRef.current.stroke = null
+    e.currentTarget.style.cursor = 'crosshair'
+    return press
+  }, [])
+
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<HTMLCanvasElement>) => {
-      const edit = editRef.current
-      if (edit) {
-        if (edit.stroke) {
-          edit.stroke = null
-        }
-        dragRef.current = null
-        return
-      }
-
-      const drag = dragRef.current
-      dragRef.current = null
-      e.currentTarget.style.cursor = 'crosshair'
-      if (!drag || drag.moved || drag.button !== 0) return
+      const press = endBoardPress(e)
+      if (editRef.current || !press || !isBoardClick(press, e)) return
       const state = gameRef.current!
       if (state.phase !== 'running') return
-      const c = eventWorld(e)
+      // 放置以按下时瞄准的格子为准：松手抖过格线也不会落到隔壁。
+      const c = press.placing ? eventWorld(e, press.startX, press.startY) : eventWorld(e)
       if (c.x < 0 || c.y < 0 || c.x >= state.cols || c.y >= state.rows) {
         // 放塔是弱模式：点出地图 = 干净退出，不提示、不选中
         if (placingRef.current) exitPlacing()
@@ -1571,12 +1586,9 @@ export function GameScreen({
         const attempt = tryPlaceTower(state, placingNow, c.x, c.y)
         if (attempt.kind === 'placed') {
           // 放下就弹出这座塔的信息（紧凑样式，右侧半透明）
+          exitPlacing()
           setSelection({ kind: 'tower', x: c.x, y: c.y })
           setSnap(makeSnapshot(state))
-          if (shouldExitAfterPlace(state, placingNow)) {
-            exitPlacing()
-            showToast('序流不足 · 已退出放置')
-          }
         } else if (attempt.kind === 'tower') {
           exitPlacing()
           select({ kind: 'tower', x: c.x, y: c.y })
@@ -1610,7 +1622,7 @@ export function GameScreen({
       // 点空地：只取消选中，不弹任何信息框（T6.3 删掉地块信息）
       setSelection(null)
     },
-    [clickAnchor, eventWorld, exitPlacing, levelId, select, showToast],
+    [clickAnchor, endBoardPress, eventWorld, exitPlacing, select, showToast],
   )
 
   const onPointerLeave = useCallback(() => {
@@ -1703,6 +1715,9 @@ export function GameScreen({
       return
     }
     if (editRef.current) return
+    // 先把世界停在这一瞬，再走过场：图编看到的时间轴、波次、场上敌人
+    // 就是玩家按下去那一刻的样子（演算才会另起一局从零开始计）
+    setPaused(true)
     fade.run(FADE_LABELS.editor, enterEditorCore)
   }, [fade, enterEditorCore, showToast])
 
@@ -1711,7 +1726,7 @@ export function GameScreen({
     if (vp) fitCamera(vp.w, vp.h)
   }, [fitCamera])
 
-  const reloadRun = useCallback((requireDraft = false): boolean => {
+  const reloadRun = useCallback((requireDraft = false, keepEditor = false): boolean => {
     const saved = loadSavedDraft(levelId)
     if (requireDraft && !saved) {
       showToast('未能读回地图 · 请先导出备份')
@@ -1738,9 +1753,11 @@ export function GameScreen({
     setBalanceState(savedBalance)
     endedRef.current = false
     realtimeRef.current = false
-    editRef.current = null
-    setEditorUI(null)
-    setOrePanel(null)
+    if (!keepEditor) {
+      editRef.current = null
+      setEditorUI(null)
+      setOrePanel(null)
+    }
     setSelection(null)
     exitPlacing()
     rendererRef.current?.reset()
@@ -1754,6 +1771,16 @@ export function GameScreen({
     }, 60)
     return true
   }, [difficulty, exitPlacing, fitCamera, levelId, setPaused, setSpeed, setStopped, showToast, unlocks])
+
+  /** 演算开新局：写盘当前草稿，再按存档重开，图编状态不动 */
+  useEffect(() => {
+    liveRestartRef.current = () => {
+      const edit = editRef.current
+      if (!edit) return false
+      saveDraft(levelId, edit.draft)
+      return reloadRun(true, true)
+    }
+  }, [levelId, reloadRun])
 
   /** 「完成」和 /1 共用：保存、校验、重新读档进关。 */
   const finishEditor = useCallback(() => {
@@ -1780,29 +1807,40 @@ export function GameScreen({
     })
   }, [fade, reloadRun, saveAllEdits, showToast])
 
-  const resetEditor = useCallback(() => {
-    const edit = editRef.current
-    if (!edit) return
-    const cfg = makeConfig(levelId, difficulty)
-    edit.draft = draftFromRegion(cfg.region, cfg.level.extraTiles)
-    setOrePanel(null)
-    syncEditor()
-  }, [difficulty, levelId, syncEditor])
-
+  /**
+   * 整图导出：本地图里一切和白板不同的东西 —— 地块、污浊、刷怪点、岔口、
+   * 矿脉纹样、序锚与初始塔、外加刷怪方案与天潮波批排程。
+   */
   const exportEditor = useCallback(() => {
     const edit = editRef.current
     if (!edit) return
-    const blob = new Blob([exportDraft(edit.draft)], { type: 'application/json' })
+    const level = findLevel(levelId)
+    const payload = {
+      format: 'cunxu-map-bundle',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      level: {
+        id: levelId,
+        code: level?.code ?? '',
+        name: level?.name ?? '',
+        sector: level?.region ?? '',
+      },
+      draft: JSON.parse(exportDraft(edit.draft)),
+      plan: spawnPlanRef.current ? JSON.parse(exportPlan(spawnPlanRef.current)) : null,
+      schedule: scheduleDraftRef.current ?? loadSchedule(levelId),
+    }
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `存序无终-${levelId}-地图.json`
-    document.body.appendChild(a)
+    a.download = `存序无终-${level?.code ?? levelId}-整图.json`
     a.click()
     a.remove()
     URL.revokeObjectURL(url)
-  }, [levelId])
+    showToast('整图已导出 · 地图 / 刷怪 / 排程')
+  }, [levelId, showToast])
 
+  /** 整图导入：地图、刷怪方案、排程一起落地，并立刻写盘。 */
   const importEditor = useCallback(
     (file: File) => {
       file
@@ -1810,18 +1848,40 @@ export function GameScreen({
         .then((text) => {
           const edit = editRef.current
           if (!edit) return
-          const d = parseDraft(text)
+          let raw: unknown
+          try { raw = JSON.parse(text) } catch { showToast('整图 JSON 解析失败'); return }
+          const bundle = raw && typeof raw === 'object' && (raw as { format?: string }).format === 'cunxu-map-bundle'
+            ? raw as { draft?: unknown; plan?: unknown; schedule?: unknown }
+            : null
+          const d = parseDraft(JSON.stringify(bundle ? bundle.draft : raw))
           if (!d) {
-            showToast('地图 JSON 解析失败')
+            showToast('地图数据无效，未导入')
             return
           }
           edit.draft = d
+          let brought = ['地图']
+          if (bundle?.plan) {
+            const p = parsePlan(JSON.stringify(bundle.plan))
+            if (p) {
+              spawnPlanRef.current = p
+              setSpawnPlan(p)
+              saveSpawnPlan(levelId, p)
+              brought.push('刷怪')
+            }
+          }
+          if (bundle?.schedule) {
+            const s = bundle.schedule as ScheduleDef
+            scheduleDraftRef.current = s
+            if (saveSchedule(levelId, s).ok) brought.push('排程')
+          }
+          if (!saveDraft(levelId, d)) showToast('地图写盘失败：请检查存储权限')
           syncEditor()
-          showToast('地图已导入')
+          showToast(`已导入：${brought.join(' / ')}`)
+          reloadRun(true)
         })
         .catch(() => showToast('读取文件失败'))
     },
-    [showToast, syncEditor],
+    [levelId, reloadRun, showToast, syncEditor],
   )
 
   const setBrush = useCallback((brush: BrushId) => {
@@ -2226,6 +2286,7 @@ export function GameScreen({
       saleTimer = undefined
     }
     const onKeyDown = (e: KeyboardEvent) => {
+      const selection = selectionRef.current
       if (e.key === 'Control' && editRef.current) blocksOnRef.current = true
       if (e.key !== 'Shift' && e.code !== 'KeyS') cancelSale()
       if (overlayPausedRef.current || e.defaultPrevented || e.isComposing) return
@@ -2286,6 +2347,19 @@ export function GameScreen({
       if (loadoutTowerIdRef.current !== null) return
       if (!e.ctrlKey && !e.altKey && !e.metaKey) {
         const st = gameRef.current
+        // 图编：Enter 进出演算，演算中空格暂停/继续；其余键位保持原样。
+        if (editRef.current) {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            if (!e.repeat) toggleLiveRun()
+            return
+          }
+          if (e.code === 'Space' && realtimeRef.current) {
+            e.preventDefault()
+            if (!e.repeat) setPaused(!pausedRef.current)
+            return
+          }
+        }
         if (e.code === 'KeyT' && !editRef.current && st?.phase === 'running') {
           e.preventDefault()
           if (!e.repeat) onUpgrade(true)
@@ -2371,7 +2445,11 @@ export function GameScreen({
           const n = Number(digit[1])
           if (n <= 3) changeSpeedByUser(n)
         } else {
-          setPlacingId((cur) => pressTowerKey({ towerId: cur }, towersRef.current, digit[1]).towerId)
+          // 数字键只选塔，不翻转状态。上一击没放成时重按也不会取消；
+          // 长按产生的自动重复不能在成功落塔后重新进入放置态。
+          if (e.repeat || editRef.current || e.ctrlKey || e.metaKey || e.altKey) return
+          const def = towerForHotkey(towersRef.current, digit[1])
+          if (def) changePlacing(def)
         }
         return
       }
@@ -2452,7 +2530,7 @@ export function GameScreen({
       window.removeEventListener('focusin', cancelSale)
       document.removeEventListener('visibilitychange', cancelSale)
     }
-  }, [changeSpeedByUser, closePause, closeLoadout, commandOpen, exitPlacing, onDeployNow, onUpgrade, openPause, panelCollapsed, saveAllEdits, selection, setBrush, setSpeed, showToast, switchTileSection, togglePatternMode, undoEdit, zoomAt, setPanelCollapsedAndSave])
+  }, [changePlacing, changeSpeedByUser, closePause, closeLoadout, commandOpen, exitPlacing, onDeployNow, onUpgrade, openPause, panelCollapsed, saveAllEdits, setBrush, setSpeed, showToast, switchTileSection, toggleLiveRun, togglePatternMode, undoEdit, zoomAt, setPanelCollapsedAndSave])
 
   // 调试口：新名 __CX__，旧名 __XJ__ 留一个版本给旧脚本
   useEffect(() => {
@@ -2544,7 +2622,7 @@ export function GameScreen({
         anchorHits: snap.anchorHits,
         concentration: snap.concentration,
         hpBonus: snap.hpBonus,
-        remaining: snap.remaining,
+        remaining: snap.enemies.length,
       }
     }
     if (selection.kind === 'enemy') {
@@ -2605,20 +2683,25 @@ export function GameScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const board = gameRef.current
+  const hasAnchor = board?.tiles[board.anchorCell] === TILE_ANCHOR
   const preview = editorUI && !snap.realtime ? tidePreview : null
   const previewDay = preview?.schedule.days[preview.dayIndex]
   const hudTide = previewDay ? describeTide(tideDefFromDay(previewDay), 0) : snap.tide
 
   return (
-    <div ref={rootRef} className={`game-root${stopped ? ' is-stopped' : ''}`}>
+    <div ref={rootRef} className={`game-root battle-optical${stopped ? ' is-stopped' : ''}`}>
       {editorUI && titlePreview ? (
         <ScheduleTitleOverlay key={titlePreview.id} cue={titlePreview.cue} preview onDone={finishTitlePreview} />
       ) : null}
-      <div className="game-hud">
+      <div className="game-hud" inert={!!result || !!loadoutTower || pauseModal || overlayPaused}>
         <TopHud
+          canPause={!editorUI}
           fpsRef={fpsRef}
           levelIdentity={levelIdentity}
           remaining={snap.enemies.length}
+          deployPending={snap.deployPending}
+          anchorHits={hasAnchor ? snap.anchorHits : undefined}
           energy={snap.energy}
           stock={snap.stock}
           paused={paused}
@@ -2648,7 +2731,7 @@ export function GameScreen({
         />
       </div>
 
-      {editorUI ? (
+      {editorUI && !snap.realtime ? (
         <TileStrip
           brush={editorUI.brush}
           section={editorUI.tileSection}
@@ -2665,12 +2748,12 @@ export function GameScreen({
           energy={snap.energy}
           onPick={(id) => {
             const def = towers.find((t) => t.id === id)
-            if (def) togglePlacing(def)
+            if (def) changePlacing(placingRef.current === id ? null : def)
           }}
         />
       ) : null}
 
-      {editorUI ? (
+      {editorUI && !snap.realtime ? (
         <MapEditorBar
           allowGlobalAttributes={role === 'developer'}
           balance={balance}
@@ -2696,7 +2779,6 @@ export function GameScreen({
           onBrush={setBrush}
           onUndo={undoEdit}
           onFit={fitEditor}
-          onReset={resetEditor}
           onExport={exportEditor}
           onImport={importEditor}
           onCancel={finishEditor}
@@ -2704,6 +2786,7 @@ export function GameScreen({
           panel={{
             collapsed: panelCollapsed,
             onDragStart: (e) => startPanelDrag(e, 'chip'),
+            onExpand: () => setPanelCollapsedAndSave(false),
           }}
         />
       ) : null}
@@ -2732,7 +2815,7 @@ export function GameScreen({
           })()
         : null}
 
-      {editorUI && spawnPlan ? (
+      {editorUI && spawnPlan && !snap.realtime ? (
         <SpawnPanel
           onTidePreview={setTidePreview}
           collapsed={panelCollapsed}
@@ -2760,30 +2843,6 @@ export function GameScreen({
             onPatchGlobals: (patch) =>
               changeBalance(patchBalanceGlobals(balanceRef.current, patch, BALANCE_GLOBAL_DEFAULTS)),
 
-            onExport: () => {
-              const blob = new Blob([JSON.stringify(balance, null, 2)], {
-                type: 'application/json',
-              })
-              const url = URL.createObjectURL(blob)
-              const a = document.createElement('a')
-              a.href = url
-              a.download = '存序无终-属性.json'
-              a.click()
-              a.remove()
-              URL.revokeObjectURL(url)
-            },
-            onImport: (f: File) => {
-              f.text()
-                .then((text) => {
-                  try {
-                    changeBalance(normalizeBalance(JSON.parse(text)))
-                    showToast('属性已导入')
-                  } catch {
-                    showToast('属性 JSON 解析失败')
-                  }
-                })
-                .catch(() => showToast('读取文件失败'))
-            },
           }}
           junctions={editorUI.junctions}
           selJunction={editorUI.selJunction}
@@ -2820,45 +2879,22 @@ export function GameScreen({
           onApply={finishEditor}
           onScheduleDraft={(schedule) => { scheduleDraftRef.current = schedule }}
           onTitlePreview={(cue) => setTitlePreview({ id: ++titleId.current, cue })}
-          onReset={() => {
-            const e = editRef.current
-            if (!e) return
-            const p = defaultPlan(levelId, e.draft.spawns, e.draft.cols, e.draft.rows)
-            clearSpawnPlan(levelId)
-            // 排程是真源：恢复默认必须连它一起清掉，否则旧排程会盖住新方案
-            scheduleDraftRef.current = null
-            clearSchedule(levelId)
-            changePlan(p)
-            showToast('刷怪方案已恢复默认')
-          }}
-          onExport={() => {
-            if (!spawnPlan) return
-            const blob = new Blob([exportPlan(spawnPlan)], { type: 'application/json' })
-            const url = URL.createObjectURL(blob)
-            const a = document.createElement('a')
-            a.href = url
-            a.download = `存序无终-${levelId}-刷怪方案.json`
-            a.click()
-            a.remove()
-            URL.revokeObjectURL(url)
-          }}
-          onImport={(f) => {
-            f.text()
-              .then((text) => {
-                const p = parsePlan(text)
-                if (!p) {
-                  showToast('刷怪 JSON 解析失败')
-                  return
-                }
-                changePlan(p)
-                showToast('刷怪方案已导入')
-              })
-              .catch(() => showToast('读取文件失败'))
-          }}
         />
       ) : null}
 
-      <div className="game-stage" ref={stageRef}>
+      {editorUI && snap.realtime ? (
+        <LiveRunBar
+          paused={paused}
+          speed={speed}
+          vanished={snap.vanished}
+          alive={snap.enemies.length}
+          onSpeed={setSpeed}
+          onTogglePause={() => setPaused(!pausedRef.current)}
+          onEnd={toggleLiveRun}
+        />
+      ) : null}
+
+      <div className="game-stage" ref={stageRef} data-live={snap.realtime ? 'on' : undefined}>
         {!editorUI && titleQueue[0] ? (
           <ScheduleTitleOverlay key={titleQueue[0].id} cue={titleQueue[0].cue} preview={false} onDone={finishLiveTitle} />
         ) : null}
@@ -2872,7 +2908,8 @@ export function GameScreen({
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
+            onPointerCancel={endBoardPress}
+            onLostPointerCapture={endBoardPress}
             onPointerLeave={onPointerLeave}
             onMouseDown={(e) => {
               // 中键按下的默认动作是浏览器自动滚动（那个"向下滚动"浮层），按掉
@@ -2885,7 +2922,7 @@ export function GameScreen({
 
         {snap.deployPending && !paused && !overlayPaused && !editorUI && !result && !loadoutTower ? (
           <button type="button" className="g-hud-btn g-hud-deploy" onClick={onDeployNow} title="部署完毕（Enter）">
-            部署完毕
+            <OpticalBeam /><span><small className="bo-code">DEPLOY / {String(snap.day).padStart(2, '0')}</small>部署完毕</span><kbd>Enter ↵</kbd>
           </button>
         ) : null}
 
@@ -2924,7 +2961,8 @@ export function GameScreen({
         ) : null}
 
         <InfoPopup
-          view={info}
+          towerName={selection?.kind === 'tower' && board && towerAtCell(board, selection.x, selection.y)?.type === 'ore' ? '资源塔' : '弹射塔'}
+          view={placingId ? null : info}
           onClose={() => setSelection(null)}
           onTemplates={()=>onUpgrade(true)}
           onUpgrade={()=>onUpgrade()}
@@ -3017,7 +3055,7 @@ export function GameScreen({
 
         {paused && !result && !editorUI && !pauseModal ? <div className="game-paused">已暂停</div> : null}
 
-        <Toast message={toast?.text ?? null} />
+        <Toast key={toast?.id} message={toast?.text ?? null} />
       </div>
 
       {pauseModal && !overlayPaused && !result ? (

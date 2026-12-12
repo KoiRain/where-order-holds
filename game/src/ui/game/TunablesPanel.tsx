@@ -1,3 +1,4 @@
+import './tool-optics.css'
 import { projectStorage } from '../../save/fileStorage'
 // T10.1：游戏属性控制器（图编模式顶部工具条并排的第二扇窗）。
 //
@@ -23,7 +24,6 @@ import {
   emptyTunables,
   flattenNumbers,
   parseTunables,
-  serializeTunables,
   setEconomyOverride,
   setEnemyOverride,
   setMechDamageKind,
@@ -57,7 +57,6 @@ import {
   useWindowZ,
   type FloatBox,
 } from './SpawnPanel'
-import './tunablesPanel.css'
 
 /**
  * T10.0.06：第一次进图编时，游戏属性控制器默认收成顶栏「游戏属性」芯片，
@@ -77,28 +76,6 @@ function seedTunePanelDefault(): void {
   }
 }
 seedTunePanelDefault()
-
-/* T10.0.12：右上角的「-」收成窄条（不是关闭）。窄条状态单独记，刷新后保持。 */
-const TUNE_MIN_KEY = 'cunxu.tunables.min.v1'
-
-function loadTuneMinimized(): boolean {
-  try {
-    if (!projectStorage()) return false
-    return projectStorage()!.getItem(TUNE_MIN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function saveTuneMinimized(v: boolean): void {
-  try {
-    if (!projectStorage()) return
-    if (v) projectStorage()!.setItem(TUNE_MIN_KEY, '1')
-    else projectStorage()!.removeItem(TUNE_MIN_KEY)
-  } catch {
-    /* ignore */
-  }
-}
 
 type PageId = 'attributes' | 'parts' | 'upgrades' | 'build' | 'economy'
 
@@ -314,21 +291,6 @@ function partEffective(part: Part6, data: TunablesData, key: string): number | u
   return typeof override === 'number' ? override : partDefault(part, key)
 }
 
-function downloadJson(text: string, name: string): void {
-  try {
-    const blob = new Blob([text], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = name
-    a.click()
-    a.remove()
-    URL.revokeObjectURL(url)
-  } catch {
-    /* 浏览器不给下载就算了 */
-  }
-}
-
 interface FieldProps {
   fieldKey?: string
   label: string
@@ -400,7 +362,6 @@ export function TunablesPanel({
 }: TunablesPanelProps) {
   const tune = useTunables()
   const data = tune.data
-  const fileRef = useRef<HTMLInputElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
   const resizeStart = useRef<{ w: number; h: number; x: number; y: number; id: number } | null>(null)
 
@@ -419,11 +380,9 @@ export function TunablesPanel({
   const [costLevelKey, setCostLevelKey] = useState<string | null>(null)
   const [field, setField] = useState<string | null>(null)
   const [showSettings, setShowSettings] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
   /** T10.1.02：建造造价「写盘后回读」的结果，不弹假成功 */
   const [buildSaveState, setBuildSaveState] = useState<'已保存' | '未保存' | null>(null)
   /** T10.0.12：右上角「-」收成的窄条（不是关闭） */
-  const [minimized, setMinimized] = useState<boolean>(() => loadTuneMinimized())
   /** 本窗口自己的 z（和调试中心 / 拖出窗口共用一个计数器） */
   const { z: winZ, activate } = useWindowZ('tune-main')
   /** 已经拖出去的页面，按页签保存位置。 */
@@ -505,23 +464,8 @@ export function TunablesPanel({
 
   const pageDetach = usePageDetach(detachPage)
 
-  const toggleMinimized = (): void => {
-    setMinimized((v) => {
-      const next = !v
-      saveTuneMinimized(next)
-      return next
-    })
-  }
-
-  /**
-   * T10.1.02：× 是「关进顶部引导条」，不是「关成窄条」。
-   * 先把窄条状态清掉，这样点芯片回来时看到的是完整窗口（和调试中心一致）。
-   */
+  /** ×：关进顶部引导条 —— 点芯片回来时还是完整窗口 */
   const closeTunePanel = (): void => {
-    if (minimized) {
-      setMinimized(false)
-      saveTuneMinimized(false)
-    }
     onCollapse(true)
   }
 
@@ -1247,71 +1191,10 @@ export function TunablesPanel({
 
   return (
     <>
-      {collapsed ? null : minimized ? (
-        /* T10.0.12：「-」收成的窄条 —— 只剩标题和页签名，不是关闭 */
+            {collapsed ? null : (
         <div
           ref={panelRef}
-          className={`tune-panel is-min${prefs.zoom !== 1 ? ' is-zoomed' : ''}`}
-          data-role="tune-min-bar"
-          style={{
-            left: box.x,
-            top: box.y,
-            ...(box.w ? { width: box.w } : null),
-            height: 28,
-            zIndex: winZ,
-            ...(prefs.zoom !== 1
-              ? { transform: `scale(${prefs.zoom})`, transformOrigin: 'top left' }
-              : null),
-            ...(prefs.alpha < 1 ? { ['--panel-alpha' as string]: prefs.alpha } : null),
-          }}
-          {...activate}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <div className="spawn-head tune-min-head" onPointerDown={headDrag}>
-            <span className="spawn-title">游戏属性控制器</span>
-            <nav className="tune-min-pages" aria-label="跳转分类">
-              {PAGES.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className={page === p.id ? 'is-on' : ''}
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={() => {
-                    goPage(p.id)
-                    saveTuneMinimized(false)
-                    setMinimized(false)
-                  }}
-                >
-                  {p.label}
-                </button>
-              ))}
-            </nav>
-            <button
-              type="button"
-              className="spawn-icon"
-              data-role="tune-min"
-              title="展开回完整窗口"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={toggleMinimized}
-            >
-              ▢
-            </button>
-            <button
-              type="button"
-              className="spawn-icon"
-              data-role="tune-close"
-              title="关闭（收进顶部引导条）"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={closeTunePanel}
-            >
-              ×
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div
-          ref={panelRef}
-          className="tune-panel"
+          data-tool="inspector" className="tune-panel"
           style={{
             left: box.x,
             top: box.y,
@@ -1341,19 +1224,9 @@ export function TunablesPanel({
             <button
               type="button"
               className="spawn-icon"
-              data-role="tune-min"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={toggleMinimized}
-              title="收成一条窄条（再点一下展开；不是关闭）"
-            >
-              —
-            </button>
-            <button
-              type="button"
-              className="spawn-icon"
               data-role="tune-close"
               onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onCollapse(true)}
+              onClick={closeTunePanel}
               title="关闭（收进顶部引导条）"
             >
               ×
@@ -1433,39 +1306,7 @@ export function TunablesPanel({
           </div>
 
           <div className="spawn-foot">
-            <div className="spawn-row">
-              <button
-                type="button"
-                className="spawn-btn"
-                onClick={() => downloadJson(serializeTunables(data), '存序无终-游戏属性.json')}
-                title="导出当前全部覆盖值，方便备份或换机器"
-              >
-                导出 JSON
-              </button>
-              <button type="button" className="spawn-btn" onClick={() => fileRef.current?.click()} title="导入之前导出的调参 JSON">
-                导入 JSON
-              </button>
-            </div>
-            {msg ? <p className="spawn-hint">{msg}</p> : null}
-            <p className="spawn-hint">
-              覆盖值写入当前浏览器的本地存储，也可以导出 JSON 备份。每项的生效时机见字段说明。
-            </p>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json"
-              hidden
-              onChange={(e) => {
-                const f = e.target.files?.[0]
-                if (!f) return
-                f.text()
-                  .then((text) => {
-                    setMsg(tune.importJson(text) ? '调参已导入' : '调参 JSON 解析失败')
-                  })
-                  .catch(() => setMsg('读取文件失败'))
-                e.target.value = ''
-              }}
-            />
+            <p className="spawn-hint">覆盖值实时写入本地存储；每项的生效时机见字段说明。</p>
           </div>
 
           <div

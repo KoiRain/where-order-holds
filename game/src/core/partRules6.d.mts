@@ -7,6 +7,7 @@ export type RootPath = 'p' | 'w' | 'c'
 export type Channel = 'arrow' | 'heavy' | 'pellet' | 'oil' | 'net' | 'arc' | 'beam' | 'prism' | 'singularity'
 export type Socket = 'aim' | 'sensor' | 'scope' | 'string' | 'control' | 'sentry' | 'powder' | 'fragment' | 'core'
 export interface PartProfile {
+  shape?: 'multishot' | 'burst' | 'split'
   kind?: 'support' | 'launcher' | 'payload' | 'field' | 'modifier' | 'adapter' | 'attachment' | 'mining'
   channel?: Channel | 'inherit'
   launch?: Channel[]

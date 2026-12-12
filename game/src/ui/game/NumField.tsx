@@ -1,3 +1,4 @@
+import './tool-optics.css'
 import { useEffect, useRef, useState } from 'react'
 
 interface Props {
@@ -89,6 +90,7 @@ export function NumField({
   return (
     <input
       className={className ?? 'spawn-input'}
+      data-tool-number
       type="text"
       inputMode="decimal"
       value={text}

@@ -1,5 +1,5 @@
 import type { Assemble, PartTable } from './part6'
-import { partBehaviorKey, parentOfPath } from './partRules6.mjs'
+import { partBehaviorKey, partProfile, parentOfPath } from './partRules6.mjs'
 
 /**
  * 54 号 · 打击特效 V1（P1a）：弹丸形态由整条装配链合成。
@@ -298,7 +298,18 @@ export function composeForm(asm: Assemble, table: PartTable): Form {
     }
     return h
   }
-  const stageList: FormHoming[] = chain.map(homingAt)
+  const stageList: FormHoming[] = []
+  for (const path of chain) {
+    const part = byId.get(path === 'c' ? asm.roots.carrier ?? '' : asm.tree[path] ?? '')
+    const shape = partProfile(part).shape
+    const homing = homingAt(path)
+    if (stageList.length && (shape === 'multishot' || shape === 'burst')) {
+      // 多发与连发都在这次出手时产生，不会等到穿过第一位敌人。
+      if (homing !== 'none') stageList[stageList.length - 1] = homing
+    } else {
+      stageList.push(homing)
+    }
+  }
   // 整条链都没装追踪就不存这张表（基线形态保持与 DEFAULT_FORM 逐字段一致）
   const homingStages: FormHoming[] | undefined = stageList.some((h) => h !== 'none') ? stageList : undefined
   const homing: FormHoming = stageList[0] ?? 'none'

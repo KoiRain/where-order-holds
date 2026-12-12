@@ -91,6 +91,8 @@ import type {
   PendingBlast,
   OilPatch,
   SplitBranch,
+  SplitStage,
+  TargetingMode,
   Projectile,
   ScheduleDef,
   ScheduleGroupDef,
@@ -157,21 +159,57 @@ export function partMech(part: Part6, data = getRuntimeTunables()): Mechanics {
   return part.name === partBehaviorKey(part) ? base : applyMechTunables(part.name, base, data)
 }
 
-function splitTree(asm: Assemble, map: ReadonlyMap<string, Part6>): SplitBranch[] {
-  const forest: SplitBranch[] = []
-  const forks = new Map<string, SplitBranch>()
-  for (const path of ['c', ...Object.keys(asm.tree).filter(p => p.startsWith('c/'))]) {
-    const part = map.get((path === 'c' ? asm.roots.carrier : asm.tree[path]) ?? '')
-    if (!part) continue
-    const spec = partMech(part).split
-    if (!spec) continue
-    const branch = { spec, children: [] }
-    forks.set(path, branch)
-    let parent = parentOfPath(path)
-    while (parent && !forks.has(parent)) parent = parentOfPath(parent)
-    ;(parent ? forks.get(parent)!.children : forest).push(branch)
+/** 分裂的开口对应产出的裂束。只把实际流过当前分支的配件编译到这一段。 */
+function compileAttackStage(asm: Assemble, table: PartTable, source?: string, outputPorts?: string[]): SplitStage {
+  const map = assemblyMap(table)
+  const local: Assemble = { ...asm, tree: {}, slots: {} }
+  if (source) local.roots = { platform: null, power: null, carrier: null }
+  const forks: SplitBranch[] = []
+  const paths = Object.keys(asm.tree ?? {}).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+  const splitPaths: string[] = []
+  const addNode = (path: string, localPath: string, id: string | null | undefined) => {
+    const part = id ? map.get(id) : undefined
+    const spec = part && path.startsWith('c') ? partMech(part).split : undefined
+    if (!spec) {
+      if (asm.slots?.[path]) local.slots[localPath] = asm.slots[path]!
+      return
+    }
+    splitPaths.push(path)
+    const n = Math.floor(spec.n ?? 2)
+    const ports = new Map<number, string[]>()
+    for (const child of paths) {
+      if (n < 1 || parentOfPath(child) !== path) continue
+      const index = Number(child.slice(path.length + 1)) % n
+      const group = ports.get(index) ?? []
+      group.push(child)
+      ports.set(index, group)
+    }
+    const outputs: Record<number, SplitStage> = {}
+    for (const [index, group] of ports) outputs[index] = compileAttackStage(asm, table, path, group)
+    forks.push({ spec, outputs, defaultOutput: compileAttackStage(asm, table, path, []) })
   }
-  return forest
+  if (source) {
+    // 裂口宿主的附槽控制它新产生的攻击。父段的附槽不会被复制。
+    if (asm.slots?.[source]) local.slots.c = asm.slots[source]!
+  } else {
+    addNode('p', 'p', asm.roots.platform)
+    addNode('w', 'w', asm.roots.power)
+    addNode('c', 'c', asm.roots.carrier)
+  }
+  for (const path of paths) {
+    if (splitPaths.some(splitPath => path.startsWith(splitPath + '/'))) continue
+    if (outputPorts && !outputPorts.some(port => path === port || path.startsWith(port + '/'))) continue
+    const localPath = source ? 'c' + path.slice(source.length) : path
+    local.tree[localPath] = asm.tree[path]!
+    addNode(path, localPath, asm.tree[path])
+  }
+  const mech = assembleMech(local, table)
+  // 裂束和裂弹保持载体类型，但性能和附槽取本段。
+  const visual = source ? { ...local, roots: { ...local.roots, carrier: asm.roots.carrier } } : local
+  const form = composeForm(visual, table)
+  form.damageMul *= mech.damageMul ?? 1
+  if (mech.damageKind) form.damageKind = mech.damageKind
+  return { form, forks, mech }
 }
 
 const assemblyTable = new WeakMap<Tower, PartTable>()
@@ -180,12 +218,7 @@ function compileAssembly(t: Tower) {
   const table = assemblyTable.get(t) ?? PARTS6
   const map = assemblyMap(table)
   const asm = activeAssembly(t.assemble ?? defaultAssembleFor(t.type), map, {tower:t.type, level:t.level})
-  const mech = assembleMech(asm, table)
-  const form = composeForm(asm, table)
-  form.damageMul *= mech.damageMul ?? 1
-  if (mech.damageKind) form.damageKind = mech.damageKind
-  return {source:t.assemble, level:t.level, rev:getTunablesRev(), asm, table,
-    form, forks:splitTree(asm,map), mech}
+  return {source:t.assemble, level:t.level, rev:getTunablesRev(), asm, table, ...compileAttackStage(asm, table)}
 }
 function combatAssembly(t: Tower) {
   const old = prepared.get(t)
@@ -2564,12 +2597,18 @@ export function targetForTower(state: GameState, tower: Tower): Enemy | null {
   const c = cellCenter(tower.cx, tower.cy, state.cell)
   const reach = tower.stats.range * state.cell
   const candidates = enemiesInRange(state, c.x, c.y, reach)
-  const mode = tower.mech.targeting ?? 'progress'
+  return selectTarget(state, candidates, c.x, c.y, reach, tower.mech.targeting ?? 'progress')
+}
+
+function selectTarget(
+  state: GameState, candidates: Iterable<Enemy>, x: number, y: number, reach: number,
+  mode: TargetingMode, skip?: ReadonlySet<number>,
+): Enemy | null {
   let best: Enemy | null = null
   let bestKey: [number, number, number] | null = null
   for (const e of candidates) {
-    if (e.hp <= 0) continue
-    const dist = Math.hypot(e.x - c.x, e.y - c.y)
+    if (e.hp <= 0 || skip?.has(e.id)) continue
+    const dist = Math.hypot(e.x - x, e.y - y)
     if (dist > reach) continue
     const ci = cellAtPos(state, e.x, e.y)
     const remainRaw = ci >= 0 ? state.baseField.dist[ci] : -1
@@ -2747,6 +2786,20 @@ function updateTowers(state: GameState, dt: number): void {
  * 一次开火：多发型（双弦 / 双发 / 窄扇 / 错开）同帧打出 n 枚。
  * 只有 spread / spacing 的维度件也算"多发型"：没写 n 时按 2 枚算。
  */
+function explosiveSplash(splash: SplashSpec | null, shrapnel: number): SplashSpec {
+  return {
+    ...splash,
+    radius: Math.max(0.5, splash?.radius ?? 0),
+    ratio: Math.max(0.5, splash?.ratio ?? 0),
+    targets: Math.max(shrapnel > 0 ? 8 : 3, splash?.targets ?? 0),
+  }
+}
+
+function volleyOffset(angle: number, distance: number, radius: number): number {
+  const maximum = radius * 0.65
+  return maximum * Math.tanh(Math.tan(angle) * distance / Math.max(0.001, maximum))
+}
+
 function fireVolley(
   state: GameState,
   tower: Tower,
@@ -2766,7 +2819,7 @@ function fireVolley(
   const gap = (multi?.spacing ?? 0) * state.cell
   for (let k = 0; k < n; k++) {
     const slot = k - (n - 1) / 2
-    fire(state, tower, target, ratio, slot * fan, slot * gap)
+    fire(state, tower, target, ratio, slot * fan, slot * gap, false, shotIndex, shotCount)
   }
 }
 
@@ -2789,7 +2842,7 @@ function fire(
   // 54 号 V1：弹丸形态由整条装配链决定（轨迹 / 能量外观 / 弹体），开火时快照
   const {asm, form:baseForm, forks:installedForks} = combatAssembly(tower)
   if (!trunkState(asm.roots).ok || tower.type === 'ore') return
-  const forks = installedForks.length ? installedForks : tower.mech.split ? [{spec:tower.mech.split,children:[]}] : []
+  const forks = installedForks.length ? installedForks : tower.mech.split ? [{spec:tower.mech.split}] : []
   // 54 号 V9：连发 4 发逐发变细（2.2px → ×0.85），像甩鞭；只在箭弹体上做，别把重石削细
   const form =
     shotCount > 1 && baseForm.body === 'arrow'
@@ -2810,14 +2863,7 @@ function fire(
   }
   // 54 号 V10：装药弹头 + 火药 → 命中爆炸；再挂钢珠 → 多目标小命中
   let splash = tower.mech.splash ?? null
-  if (form.explosive) {
-    splash = {
-      ...(splash ?? {}),
-      radius: Math.max(0.5, splash?.radius ?? 0),
-      ratio: Math.max(0.5, splash?.ratio ?? 0),
-      targets: Math.max(form.shrapnel > 0 ? 8 : 3, splash?.targets ?? 0),
-    }
-  }
+  if (form.explosive) splash = explosiveSplash(splash, form.shrapnel)
   // 56 V23：离子束 3 发同轴，只有 ±1px 的错位，不许画成 3 条并列长线
   if (form.ion && shotCount > 1) {
     const off = (shotIndex - (shotCount - 1) / 2) * 1
@@ -2874,16 +2920,19 @@ function fire(
     dirX = dx0 / d0
     dirY = dy0 / d0
   }
-  // 54 号 V9：多发不是四发叠在一个点上 —— 每发瞄目标身体上的不同落点，
-  // 偏移量按 8° 扇面算、但夹在身体半径内，保证还是打在这个目标身上。
+  // 限制扇面的边缘仍可击中同一个目标。直飞段在发射时写入真实角度。
   let aimOffX = 0
   let aimOffY = 0
   if (target && angleOffset !== 0) {
-    const dist = Math.hypot(dx0, dy0)
-    const maxOff = Math.max(2, target.radius * 0.8)
-    const off = clamp(Math.tan(angleOffset) * dist, -maxOff, maxOff)
-    aimOffX = -Math.sin(ang) * off
-    aimOffY = Math.cos(ang) * off
+    const off = volleyOffset(angleOffset, d0, target.radius * form.hitRadiusMul)
+    const aimDirection = Math.atan2(dirY, dirX)
+    aimOffX = -Math.sin(aimDirection) * off
+    aimOffY = Math.cos(aimDirection) * off
+    const dx = dirX * landingDist + aimOffX
+    const dy = dirY * landingDist + aimOffY
+    landingDist = Math.hypot(dx, dy) || 1
+    dirX = dx / landingDist
+    dirY = dy / landingDist
   }
   const p: Projectile = {
     id: state.nextId++,
@@ -3016,7 +3065,7 @@ function onProjectileHit(state: GameState, p: Projectile, e: Enemy): void {
     p.pierceLeft = 0
     return
   }
-  const forks = p.splitPlan ?? (p.split && !p.splitDepth ? [{spec:p.split,children:[]}] : [])
+  const forks = p.splitPlan ?? (p.split && !p.splitDepth ? [{spec:p.split}] : [])
   const share = splitShare(forks)
   if (form.net) {
     if (!p.trial) {
@@ -3038,8 +3087,10 @@ function onProjectileHit(state: GameState, p: Projectile, e: Enemy): void {
   if (forks.length) {
     const visited = p.arcVisited ?? new Set([...p.hitIds, e.id, ...hops.map(([enemy]) => enemy.id)])
     if (form.glow === 'arc') { p.arcVisited = visited; p.arcReserved ??= new Set() }
-    spawnSplit(state, p, e, p.damage * share, forks, visited)
-    for (const [enemy, damage] of hops) spawnSplit(state, p, enemy, damage * share, forks, visited)
+    // 同一拍的电弧统一预约。后续拍可以再次打中仍存活的目标。
+    const beats: SplitArcBeats = new Map()
+    spawnSplit(state, p, e, p.damage * share, forks, visited, beats)
+    for (const [enemy, damage] of hops) spawnSplit(state, p, enemy, damage * share, forks, visited, beats)
   }
   // 其他命中效果按留在主弹的份额结算；裂弹不复制主弹的挂件。
   if (p.splash) applySplash(state, p, e, p.damage * (1 - share))
@@ -3563,6 +3614,10 @@ function updateProjectiles(state: GameState, dt: number): void {
   const shots = state.projectiles
   state.projectiles = [] // 裂弹从下一帧起飞；不会在迭代主弹的同一帧连环命中。
   for (const p of shots) {
+    if (p.launchDelay && p.launchDelay > 0) {
+      p.launchDelay = Math.max(0, p.launchDelay - dt)
+      if (p.launchDelay > 0) { keep.push(p); continue }
+    }
     p.flightAge = (p.flightAge ?? 0) + dt
     p.px = p.x
     p.py = p.y
@@ -3676,53 +3731,116 @@ function splitShare(forks: SplitBranch[]): number {
   return forks.length ? forks.reduce((sum, b) => sum + (b.spec.n === 0 ? 0 : clamp(b.spec.ratio ?? 0.55,0,1)),0) / forks.length : 0
 }
 
-function spawnSplit(state: GameState, p: Projectile, e: Enemy, damage: number, forks: SplitBranch[], skip: Set<number>): void {
-  const weight = forks.reduce((sum,b) => sum + (b.spec.n === 0 ? 0 : clamp(b.spec.ratio ?? 0.55,0,1)),0)
+type SplitArcBeats = Map<number, { visited: Set<number>; reserved: Set<number> }>
+
+function spawnSplit(
+  state: GameState, p: Projectile, e: Enemy, damage: number, forks: SplitBranch[], skip: Set<number>, beats: SplitArcBeats,
+): void {
+  const weight = forks.reduce((sum, b) => sum + (b.spec.n === 0 ? 0 : clamp(b.spec.ratio ?? 0.55, 0, 1)), 0)
   if (!(weight > 0)) return
   const base = Math.atan2(p.vy, p.vx)
-  const arc = p.form?.glow === 'arc'
-  const form = p.form && {...p.form, homing:'none' as const, homingStages:undefined, explosive:false, shrapnel:0,
-    track:'line' as const, plasmaCore:false, focus:false, rail:false, armorCore:false, brake:false,
-    widthMul: arc ? p.form.widthMul * 0.65 : p.form.widthMul}
   const inherited = [...skip]
-  for (const {spec,children} of forks) {
+  for (const { spec, outputs, defaultOutput } of forks) {
     const n = Math.floor(spec.n ?? 2)
     if (n < 1) continue
     const spread = spec.spread ?? 0.7
-    const pay = damage * clamp(spec.ratio ?? 0.55,0,1) / (weight * n)
+    const pay = damage * clamp(spec.ratio ?? 0.55, 0, 1) / (weight * n)
     if (!(pay > 0) && !p.trial) continue
     for (let i = 0; i < n; i++) {
+      const stage = outputs?.[i] ?? defaultOutput
+      const mech = stage?.mech ?? {}
+      const downstream = stage?.forks ?? []
+      const form = stage ? { ...stage.form } : p.form && {
+        ...p.form, homing:'none' as const, homingStages:undefined, explosive:false, shrapnel:0,
+        plasmaCore:false, focus:false, rail:false, armorCore:false, brake:false,
+      }
+      if (form) form.track = 'line'
+      const arc = form?.glow === 'arc'
+      if (arc && form) form.widthMul *= 0.65
       const u = n === 1 ? 0 : i / (n - 1) - 0.5
       const j = Math.sin((p.id * 31 + i * 17) * 12.9898) * 43758.5453
       const jitter = ((j - Math.floor(j)) - 0.5) * (spread / Math.max(2, n))
-      let ang = base + u * 2 * spread + jitter
-      let arcTargetId: number | undefined
-      if (arc) {
-        const range = (p.chain?.radius ?? 2) * state.cell
-        let best: Enemy | undefined, cost = Infinity
-        for (const other of state.enemies) {
-          if (other.hp <= 0 || skip.has(other.id) || p.arcReserved?.has(other.id)) continue
-          const d = Math.hypot(other.x - e.x, other.y - e.y)
-          if (d > range) continue
-          const delta = normalizeAngle(Math.atan2(other.y-e.y,other.x-e.x) - ang)
-          const score = d + Math.abs(delta) * state.cell * 0.15
-          if (score < cost) { cost = score; best = other }
+      const heading = base + u * 2 * spread + jitter
+      const multi = mech.multishot
+      const volley = multi ? Math.max(2, Math.floor(multi.n ?? 2)) : 1
+      const burst = mech.burst ? Math.max(2, Math.floor(mech.burst.n ?? 2)) : 1
+      const pierce = mech.pierce
+      const count = pierce?.count ?? 0
+      const reach = state.cell * Math.max(0, (arc ? (p.chain?.radius ?? 2) : 2) + (mech.charge?.range ?? 0))
+      const mode = mech.targeting
+      const candidates = !arc && (mode || form?.homing !== 'none') ? enemiesInRange(state, e.x, e.y, reach) : []
+      const preferred = mode ? selectTarget(state, candidates, e.x, e.y, reach, mode, skip) : null
+      for (let shot = 0; shot < burst; shot++) {
+        let beat = arc ? beats.get(shot) : undefined
+        if (arc && !beat) {
+          beat = shot === 0
+            ? { visited: p.arcVisited ?? new Set(skip), reserved: p.arcReserved ?? new Set() }
+            : { visited: new Set(skip), reserved: new Set() }
+          beats.set(shot, beat)
         }
-        if (!best) continue // 没有新目标就不凭空划一道电弧。
-        ang = Math.atan2(best.y-e.y,best.x-e.x)
-        arcTargetId = best.id
-        p.arcReserved?.add(best.id)
+        for (let ray = 0; ray < volley; ray++) {
+          const lane = ray - (volley - 1) / 2
+          let angle = heading + lane * (multi?.spread ?? 0.1396)
+          let target = preferred
+          if (!arc && !target && form?.homing !== 'none') {
+            target = selectTarget(state, candidates, e.x, e.y, reach, 'near', skip)
+          }
+          if (beat) {
+            target = splitArcTarget(state, e, angle, reach, beat.visited, beat.reserved, mode)
+            if (!target) continue
+            beat.reserved.add(target.id)
+          }
+          if (target) {
+            angle = Math.atan2(target.y - e.y, target.x - e.x)
+            if (!arc && multi) {
+              const distance = Math.hypot(target.x - e.x, target.y - e.y)
+              const offset = volleyOffset(lane * (multi.spread ?? 0.1396), distance, target.radius * (form?.hitRadiusMul ?? 1))
+              angle += Math.atan2(offset, distance)
+            }
+          }
+          const side = lane * (multi?.spacing ?? 0) * state.cell
+          const x = e.x - Math.sin(angle) * side, y = e.y + Math.cos(angle) * side
+          const continuous = !arc && form?.homing === 'continuous'
+          let splash = mech.splash ?? null
+          if (form?.explosive) splash = explosiveSplash(splash, form.shrapnel)
+          state.projectiles.push({
+            ...p, id:state.nextId++, x, y, px:x, py:y, vx:Math.cos(angle), vy:Math.sin(angle),
+            form, damage:pay * (form?.damageMul ?? 1) * (multi?.ratio ?? 1) / volley / burst,
+            speed:stage ? p.speed * (form?.speedMul ?? 1) / (p.form?.speedMul ?? 1) : p.speed,
+            life:1.2, targetId:continuous ? (target?.id ?? -1) : -1, free:!continuous, snap:true,
+            launchDelay:(mech.charge?.delay ?? 0) + shot * (mech.burst?.spacing ?? 0.12) * (mech.haste?.mul ?? 1),
+            pierceLeft:arc ? 0 : count, pierceTotal:arc ? 0 : count, stageIdx:0,
+            pierceFalloff:pierce?.falloff ?? 0, pierceLastFalloff:pierce?.lastFalloff ?? pierce?.falloff ?? 0,
+            hitIds:inherited.slice(), splitPlan:downstream, split:downstream[0]?.spec ?? null, splitDepth:(p.splitDepth ?? 0) + 1,
+            splash, chain:mech.chain ?? (arc && count ? {count, radius:reach / state.cell, falloff:0.3} : null),
+            slow:mech.slow ?? null, mark:mech.mark ?? null, knock:mech.knock ?? null,
+            arcTargetId:arc ? target?.id : undefined, arcVisited:beat?.visited, arcReserved:beat?.reserved,
+            mx:x, my:y, maxDist:arc || mech.charge?.range ? reach : 0, arcTotal:0, arcT:0, flightAge:0, aimOffX:0, aimOffY:0,
+          })
+        }
       }
-      const downstream = children.filter((_,idx) => idx % n === i)
-      state.projectiles.push({
-        ...p, id:state.nextId++, x:e.x, y:e.y, px:e.x, py:e.y, vx:Math.cos(ang), vy:Math.sin(ang),
-        form, damage:pay, life:1.2, targetId:-1, free:true, snap:true, pierceLeft:0, pierceTotal:0, stageIdx:0,
-        hitIds:inherited.slice(), splitPlan:downstream, split:downstream[0]?.spec ?? null, splitDepth:(p.splitDepth ?? 0)+1,
-        splash:null, chain:null, slow:null, mark:null, knock:null, arcTargetId,
-        mx:e.x, my:e.y, maxDist:arc ? (p.chain?.radius ?? 2)*state.cell : 0, arcTotal:0, arcT:0, flightAge:0, aimOffX:0, aimOffY:0,
-      })
     }
   }
+}
+
+function splitArcTarget(
+  state: GameState, origin: Enemy, heading: number, reach: number,
+  visited: ReadonlySet<number>, reserved: ReadonlySet<number>, mode?: TargetingMode,
+): Enemy | null {
+  const candidates = enemiesInRange(state, origin.x, origin.y, reach)
+    .filter(other => other.hp > 0 && !visited.has(other.id) && !reserved.has(other.id))
+  if (mode) return selectTarget(state, candidates, origin.x, origin.y, reach, mode)
+  let nearest: Enemy | null = null
+  let cost = Infinity
+  for (const other of candidates) {
+    const dx = other.x - origin.x, dy = other.y - origin.y
+    const distance = Math.hypot(dx, dy)
+    if (distance > reach) continue
+    const delta = normalizeAngle(Math.atan2(dy, dx) - heading)
+    const score = distance + Math.abs(delta) * state.cell * 0.15
+    if (score < cost) { cost = score; nearest = other }
+  }
+  return nearest
 }
 
 function pierceHitAt(state: GameState, p: Projectile): Enemy | null {

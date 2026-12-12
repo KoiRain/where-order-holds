@@ -1,16 +1,18 @@
 {
   "name": "cunxu",
   "private": true,
-  "version": "1.0.71-t11.6.8",
+  "version": "1.0.98-t11.10.0",
   "type": "module",
-  "description": "Where Order Holds · 存序无终 — a modular tower defense game.",
+  "description": "《存序无终》塔防 T9.1.0 —— 成长树 / 自由组合 / 星色 / 直线边",
   "scripts": {
     "dev": "node scripts/scan-audio.mjs && vite --host 127.0.0.1 --port 5199",
     "build": "node scripts/build.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 5198",
     "test": "vitest run --no-file-parallelism",
     "typecheck": "tsc --noEmit",
-    "audio:scan": "node scripts/scan-audio.mjs"
+    "train:nav": "node --experimental-strip-types scripts/train-nav.ts",
+    "audio:scan": "node scripts/scan-audio.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

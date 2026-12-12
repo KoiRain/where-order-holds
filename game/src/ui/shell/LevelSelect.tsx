@@ -1,3 +1,4 @@
+import { FilterMark } from './OpticalFigures'
 import { getRole } from '../../save/fileStorage'
 import { canEditLevel } from '../../save/permissions'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
@@ -5,7 +6,6 @@ import type { LevelEntryView, LevelSelectProps, SectorView } from '../contracts'
 import type { LevelDevActions, LevelsSaveStatus } from '../../save/levels'
 import { RenameInput } from './RenameInput'
 import { play } from '../../audio/sfx'
-import './shell.css'
 
 /**
  * T11β-b：选关页在通用 props 之外多出的开发者模式三项。
@@ -433,7 +433,7 @@ export function LevelSelect(props: LevelSelectDevProps) {
   )
 
   return (
-    <div className="sh-select">
+    <div className="sh-select oc-shell oc-list">
       <div className="sh-select-inner">
         {dev ? <DevBar status={devStatus} /> : null}
 
@@ -446,7 +446,7 @@ export function LevelSelect(props: LevelSelectDevProps) {
           </button>
 
           <div className="sh-select-title">
-            <p className="sh-kicker">{props.version} · 关卡总览</p>
+            <p className="sh-kicker">CATALOG　/　关卡总览</p>
             <h1>关卡选择</h1>
           </div>
 
@@ -455,7 +455,7 @@ export function LevelSelect(props: LevelSelectDevProps) {
           </button>
         </header>
 
-        <div className="sh-select-meta">
+        <div className="sh-select-meta"><FilterMark channel={2}/>
           <span>扇区 {sectors.length}</span>
           <i aria-hidden="true" />
           <span>关卡 {levelCount}</span>

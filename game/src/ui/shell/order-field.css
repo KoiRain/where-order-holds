@@ -1,0 +1,48 @@
+/* The type stays on an unboxed quiet field. All display marks are drawn behind it. */
+.order-field { position:absolute; inset:0; width:100%; height:100%; z-index:1; pointer-events:none; background:#101a1c; }
+.order-home { position:absolute; inset:0; z-index:3; display:grid; grid-template-rows:auto 1fr auto; align-items:center; padding:clamp(13px,4.4dvh,52px) clamp(18px,6.4vw,120px); pointer-events:none; color:#edf5ef; }
+.order-mast,.order-register { display:flex; gap:12px; align-items:center; color:#a1bdb8; font:11px/1.3 Consolas,'Microsoft YaHei',monospace; letter-spacing:.16em; }
+.order-mast { justify-content:space-between; } .order-mast span { display:flex; align-items:center; gap:10px; }
+.order-mast small { font:inherit; color:#a8bbb8; letter-spacing:.1em; }
+.order-mast i { width:27px;height:17px;display:inline-block;background:repeating-linear-gradient(112deg,transparent 0 4px,#d2e6df 4px 6px,transparent 6px 9px);clip-path:polygon(0 16%,100% 0,87% 83%,0 100%); }
+.order-register {align-self:end; font-size:10px;}.order-register i {width:6px;height:6px;border:1px solid #a4d4ce;rotate:45deg;}.order-register span {height:1px;flex:1;background:linear-gradient(90deg,#a3d4cb 0 32px,#5d777085 32px,transparent 56%,#78918b65);}.order-register b {font-style:italic;color:#b4d7d1;font-size:13px;}
+.order-menu {width:min(34vw,470px);position:relative;top:1.6dvh;padding-bottom:1.5dvh;}
+.order-menu>small {display:flex;align-items:center;gap:14px;color:#a7c5bf;font:11px/1.25 Consolas,'Microsoft YaHei',monospace;letter-spacing:.34em;}
+.order-menu>small:before {content:'';width:21px;height:2px;background:linear-gradient(90deg,#d1e7dc 0 67%,transparent 67% 83%,#b2dfd8 83%);}
+.order-menu h1 {margin:.14em 0 .43em; width:max-content;max-width:100%; font:800 clamp(38px,min(5.9vw,9.6dvh),102px)/1.12 'Microsoft YaHei','PingFang SC',sans-serif;letter-spacing:.055em;color:#e0eae6;text-shadow:0 3px 18px #07101280;}
+.order-menu nav {display:grid;gap:7px;width:min(100%,304px);pointer-events:auto;}.order-menu nav>.order-key {width:100%;min-height:54px;font-size:19px;}.order-secondary {display:grid;grid-template-columns:1fr 1fr;gap:5px;}.order-secondary .order-key{font-size:14px;}
+.flight-deck[data-passage] .order-field {z-index:6;opacity:var(--passage-ink,1);}
+.flight-deck[data-passage] .order-home { z-index:7;opacity:var(--passage-type,1);}
+.flight-deck[data-passage] :is(.tide-field,.wave-station) {transform:none;}
+.flight-deck[data-passage] .wave-station {opacity:var(--survey-print,0);pointer-events:none;}
+.order-travel-stop {position:absolute;inset:0;z-index:9;cursor:progress;touch-action:none;}
+@media (max-aspect-ratio: 88/100) {
+ .order-home {padding:clamp(14px,3.3dvh,38px) clamp(22px,7.2vw,64px);grid-template-rows:auto 1fr auto;}
+ .order-menu {width:min(100%,430px);align-self:end;justify-self:start;margin:0 0 clamp(20px,6.5dvh,78px);padding:0;top:0;}
+ .order-menu h1 {font-size:clamp(36px,min(13.2vw,7.1dvh),70px);margin:.1em 0 .32em;}.order-menu nav{width:min(100%,335px);}
+}
+@media (max-height:540px) { .order-home{padding-block:10px;}.order-menu{top:0;padding:0;}.order-menu h1{margin:.06em 0 .16em;}.order-menu nav{gap:2px;}.order-menu nav>.order-key{min-height:44px;}.order-register{font-size:9px;} }
+@media(prefers-reduced-motion:reduce){.flight-deck[data-passage] :is(.order-home,.wave-station,.tide-field){transform:none;animation:none;}}
+
+/* 选关 ⇄ 关卡：地图原位缩放 + 轻微压暗 + UI 淡入淡出，不用快门。 */
+.flight-deck[data-launch] .tide-field { animation:launch-dive 620ms cubic-bezier(.2,.72,.18,1) both; transform-origin:var(--launch-x,50%) var(--launch-y,50%); }
+.flight-deck[data-launch] .wave-station { animation:launch-clear 620ms ease both; pointer-events:none; }
+@keyframes launch-dive { from { transform:scale(1); filter:none } to { transform:scale(3.6); filter:brightness(.82) } }
+@keyframes launch-clear { from { opacity:1 } to { opacity:0 } }
+.flight-deck[data-arrive] .tide-field { animation:arrive-shrink 780ms cubic-bezier(.2,.72,.18,1) both; transform-origin:var(--launch-x,50%) var(--launch-y,50%); }
+.flight-deck[data-arrive] .wave-station { animation:arrive-fill 780ms ease both; }
+@keyframes arrive-shrink { from { transform:scale(3.6); filter:brightness(.8) } to { transform:scale(1); filter:none } }
+@keyframes arrive-fill { from { opacity:0 } to { opacity:1 } }
+.scene-veil { position:fixed; inset:0; z-index:520; background:#070d11; pointer-events:none; }
+.game-root { animation:scene-in 340ms ease-out both; }
+@keyframes scene-in { from { opacity:0; transform:scale(1.012) } to { opacity:1; transform:none } }
+@media (max-width:640px) { .flight-deck[data-launch] .tide-field { animation-name:launch-dive-narrow } .flight-deck[data-arrive] .tide-field { animation-name:arrive-shrink-narrow } }
+@keyframes launch-dive-narrow { from { transform:scale(1) } to { transform:scale(2.4); filter:brightness(.82) } }
+@keyframes arrive-shrink-narrow { from { transform:scale(2.4); filter:brightness(.8) } to { transform:scale(1) } }
+@media (prefers-reduced-motion: reduce) {
+  .flight-deck[data-launch] :is(.tide-field,.wave-station), .flight-deck[data-arrive] :is(.tide-field,.wave-station) { animation:none; }
+  .game-root { animation:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .oc-layer.dispatch-layer .sh-modal.oc-detail { animation:none; }
+}

@@ -8,13 +8,14 @@ const BUILTIN = Object.freeze({
   "pmw7k4t6twrw": {"name": "序流","kind": "adapter","axisPower": true,"launch": ["prism","beam"],"channel": "inherit","body": ["arrow","heavy","pellet","oil","net","arc","beam","prism","singularity"],"socket": ["aim","sensor","scope"]},
   "pmw7k46wzdb8": {"name": "投石机","kind": "launcher","launch": ["heavy","oil"],"mount": "thrower","socket": ["control"]},
   "pmw7k27qifkm": {"name": "重石","kind": "payload","channel": "heavy","body": ["heavy"],"socket": ["sensor","aim","scope"]},
-  "pmw7jz0zi6ts": {"name": "连发","kind": "modifier","body": ["arrow","heavy","pellet","oil","net","arc","beam","prism"],"relay": true,"socket": ["aim","sensor","scope"]},
+  "pmw7jz0zi6ts": {"name": "连发","kind": "modifier","shape": "burst","body": ["arrow","heavy","pellet","oil","net","arc","beam","prism"],"relay": true,"socket": ["aim","sensor","scope"]},
   "pmw7jyup2oap": {"name": "抑制器","kind": "attachment","attach": "scope"},
-  "pmw7jx3d7wfs": {"name": "多发","kind": "modifier","body": ["arrow","heavy","pellet","oil","net","arc"],"relay": true,"socket": ["aim","sensor","scope"]},
+  "pmw7jx3d7wfs": {"name": "多发","kind": "modifier","shape": "multishot","body": ["arrow","heavy","pellet","oil","net","arc","beam","prism"],"relay": true,"socket": ["aim","sensor","scope"]},
+  "pmw7jsjy2x82": {"name": "属性晶核-低能","kind": "attachment","attach": "core","attachClass": "件"},
   "pmw7ju8g55qu": {"name": "属性晶核-高能","kind": "modifier","body": ["arrow","heavy","pellet"],"attach": "core","socket": ["sensor","scope"]},
   "pmw7jqpl79g8": {"name": "蕴能晶体","kind": "modifier","body": ["arc","beam","prism"],"socket": ["sensor","scope"]},
   "pmw7jopnij6t": {"name": "穿透","kind": "modifier","body": ["arrow","heavy","pellet","arc","beam","prism"],"relay": true,"socket": ["aim","sensor","scope"]},
-  "pmw7jl8ajkas": {"name": "分裂","kind": "modifier","body": ["arrow","heavy","pellet","arc"],"relay": true,"fork": true,"socket": ["aim","sensor","scope"]},
+  "pmw7jl8ajkas": {"name": "分裂","kind": "modifier","shape": "split","body": ["arrow","heavy","pellet","arc","beam","prism"],"relay": true,"fork": true,"socket": ["aim","sensor","scope"]},
   "pmw7jjv4rntq": {"name": "弹道追踪-持续","kind": "attachment","attach": "aim"},
   "pmw7ipn70df1": {"name": "弹道追踪-单次","kind": "attachment","attach": "aim"},
   "pmw7ioe2gh0g": {"name": "反曲","kind": "attachment","attach": "string"},
@@ -33,7 +34,7 @@ const BUILTIN = Object.freeze({
   "pv2-10": {"name": "捕网","kind": "payload","channel": "net","body": ["net"],"socket": ["aim","sensor","scope"]},
   "pv2-15": {"name": "谐振腔","kind": "modifier","body": ["arc","beam","prism"],"socket": ["sensor","scope"]},
   "pv2-16": {"name": "聚焦环","kind": "modifier","body": ["arc","beam","prism"],"socket": ["sensor","scope"]},
-  "pv2-17": {"name": "离子束","kind": "modifier","body": ["arc","beam","prism"],"socket": ["sensor","scope"]},
+  "pv2-17": {"name": "离子束","kind": "modifier","shape": "burst","body": ["arc","beam","prism"],"socket": ["sensor","scope"]},
   "pv2-21": {"name": "回响","kind": "modifier","body": ["arrow","heavy","pellet","arc","beam","prism"],"relay": true,"socket": ["aim","sensor","scope"]},
   "pv2-23": {"name": "哨戒","kind": "attachment","attach": "sentry","attachClass": "件"},
   "pmwdbsbs05ty": {"name": "维度坍缩奇点","kind": "field","channel": "singularity","socket": ["sensor","scope"]},
@@ -65,6 +66,7 @@ const LEGACY_TECH_ROLES = Object.freeze({
   "pmw7jz0zi6ts": "innovation",
   "pmw7jyup2oap": "extension",
   "pmw7jx3d7wfs": "innovation",
+  "pmw7jsjy2x82": "extension",
   "pmw7ju8g55qu": "terminal",
   "pmw7jqpl79g8": "extension",
   "pmw7jopnij6t": "innovation",
@@ -129,9 +131,10 @@ const KIND_LABELS = { support: '结构', launcher: '动力', payload: '实体弹
 const MOUNT_LABELS = { bow: '弓弦', thrower: '抛臂', air: '气压', rail: '磁轨', optic: '光学' }
 
 const EFFECT_NOTES = Object.freeze({
+  'pmw7jsjy2x82': '挂入晶核槽，为宿主的命中附加短暂减速，装填时间增加。',
   'pv2-08': '落地留油（1.5 格，3 秒），未点燃不扣血、不炸。火药在碰撞时引火；附近的爆炸或等离子明火也能点燃这摊油。',
   'pmw7kum00g64': '电流命中后向附近目标跳跃；穿透增加传播路程，分裂在命中处派出更细的电弧。',
-  'pmw7jl8ajkas': '每次命中把部分伤害分给裂弹。有穿透时主弹可在下一次命中再分；裂弹只接自己的下游分裂件。',
+  'pmw7jl8ajkas': '每次命中把部分伤害分给裂弹。有穿透时主弹可在下一次命中再分；各开口按裂束编号循环对应，各自生效。附槽控制所有裂束。',
   'pv2-10': '飞行中张开；碰到目标后罩住附近的敌人。减速范围、强度和持续时间见战斗参数。',
   'pmw7ilkbqbgp': '贴在装药弹头时击中爆炸；贴在燃油罐时，罐破裂才会引火。',
   'pmw7ilwblm7u': '钢珠作附槽时装入装药弹头，需火药才会飞散。',
@@ -157,6 +160,7 @@ function profileError(fit) {
   if (!fit || typeof fit !== 'object' || Array.isArray(fit)) return '通道规则应当是对象'
   for (const [key, value] of Object.entries(fit)) {
     if (key === 'kind' && set(KIND_LABELS, value)) continue
+    if (key === 'shape' && ['multishot','burst','split'].includes(value)) continue
     if (key === 'channel' && set(CHANNEL_LABELS, value)) continue
     if (key === 'attach' && set(SOCKET_LABELS, value)) continue
     if (key === 'attachClass' && typeof value === 'string' && ['心','架','力','件','场'].includes(value)) continue
@@ -235,7 +239,9 @@ function attachError(part, host, hostPath, channel) {
   if (!canAttachClass(part, host)) return fail(`不收${part.name}（接口类不对）`)
   const h = partProfile(host), a = partProfile(part)
   if ((h.kind || h.socket) && (!a.attach || !has(h.socket, a.attach))) return fail(`不收${part.name}（需要${SOCKET_LABELS[a.attach] || '已声明用途'}槽）`)
-  if (a.attach === 'aim' && ['arc','beam','prism','singularity'].includes(channel)) return fail('不收追踪件：光或电流不靠导向舵转弯')
+  if (a.attach === 'aim' && (hostPath[0] !== 'c' || ['arc','beam','prism','singularity'].includes(channel))) {
+    return fail('需要可转向的飞行弹体，光、电流和动力件只接受出手前选敌')
+  }
   return ''
 }
 
@@ -279,9 +285,18 @@ function placementError(asm, byId, path, part, options = {}) {
   if (profile.kind === 'mining' && (tower === 'bolt' || path[0] !== 'c')) return `${part.name}只装在资源塔的采集支路`
   if (tower === 'ore' && path[0] === 'c' && profile.kind !== 'mining') return '资源塔的载体开口只接采集配件'
   const parentProfile = partProfile(parent)
-  const fieldRelay = path[0] === 'c' && profile.relay && ['arc','beam','prism'].includes(channel) && has(parent.self, '场')
+  if (path[0] === 'c' && (profile.kind === 'payload' || profile.kind === 'field')) {
+    for (let upstream = parentPath; upstream; upstream = parentOfPath(upstream)) {
+      const producer = byId.get(idAtPath(asm, upstream))
+      if (producer && partProfile(producer).shape) return `${producer.name}的下游只改动已经成形的攻击，不能更换载体`
+    }
+  }
+  const fieldChannel = path[0] === 'c' && ['arc','beam','prism'].includes(channel)
+  const flowInterfaces = [...list(parent.self)]
+  if (fieldChannel && parentProfile.relay && !flowInterfaces.includes('场')) flowInterfaces.push('场')
+  if (fieldChannel && profile.relay && flowInterfaces.includes('场') && !flowInterfaces.includes('件')) flowInterfaces.push('件')
   const samePayload = path[0] === 'c' && profile.kind === 'payload' && profile.channel === channel && parentProfile.channel === channel
-  const why = samePayload ? '' : interfaceError(part, fieldRelay ? { ...parent, self: [...list(parent.self), '件'] } : parent)
+  const why = samePayload ? '' : interfaceError(part, { ...parent, self: flowInterfaces })
   if (why) return why
   if (path[0] === 'c' && profile.body?.length && channel && !profile.body.includes(channel)) {
     return `${part.name}不能接入${CHANNEL_LABELS[channel] ?? channel}通道`

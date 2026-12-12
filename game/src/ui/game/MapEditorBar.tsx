@@ -1,3 +1,4 @@
+import './tool-optics.css'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { BrushId } from '../../game/editor'
 import { TunablesPanel, type TunablesPanelProps } from './TunablesPanel'
@@ -9,7 +10,6 @@ import {
   type TunePanelBox,
   type TunePanelPrefs,
 } from './tunablesStore'
-import './test.css'
 
 interface Props {
   balance: TunablesPanelProps['balance']
@@ -27,7 +27,6 @@ interface Props {
   onBrush(id: BrushId): void
   onUndo(): void
   onFit(): void
-  onReset(): void
   onExport(): void
   onImport(file: File): void
   onCancel(): void
@@ -42,6 +41,8 @@ interface Props {
     collapsed: boolean
     /** 按下芯片：开始拖动会话（离开引导条就变回窗口）。传原生事件 */
     onDragStart(e: PointerEvent): void
+    /** 点一下芯片：原地把窗口要回来（拖不动也一定能回来） */
+    onExpand(): void
   }
 }
 
@@ -73,7 +74,6 @@ export function MapEditorBar({
   onTogglePattern,
   onUndo,
   onFit,
-  onReset,
   onExport,
   onImport,
   onCancel,
@@ -199,8 +199,9 @@ export function MapEditorBar({
 
   return (
     <>
-    <div className="g-editor" role="region" aria-label="调试模式操作">
+    <div data-tool="map" className="g-editor" role="region" aria-label="调试模式操作">
       <div className="g-editor-row">
+        <b className="tool-index">图编</b>
         <span className="g-editor-help" title={GESTURES} aria-label="操作说明">
           ?
         </span>
@@ -219,33 +220,29 @@ export function MapEditorBar({
         <button type="button" onClick={onFit} title="把整张图放回视口">
           全图
         </button>
-        <button type="button" onClick={onReset} title="把地图恢复成关卡默认的样子">
-          重置
+        <button type="button" onClick={onExport} title="导出整张本地图：地块、刷怪点、岔口、矿脉纹样、天潮波批与敌人排程">
+          导出整图
         </button>
-        <button type="button" onClick={onExport} title="把整张地图导出成 JSON 文件">
-          导出地图
-        </button>
-        <button type="button" onClick={() => fileRef.current?.click()} title="导入之前导出的地图 JSON">
-          导入地图
+        <button type="button" onClick={() => fileRef.current?.click()} title="导入整图文件（地图 + 刷怪 + 排程）；改动立刻保存">
+          导入整图
         </button>
 
         {panel.collapsed ? (
           <button
             type="button"
             className="g-panel-chip"
-            title="调试中心已收起 · 往下拖出引导条就变回窗口 · 按 - 展开"
+            title="调试中心已收进引导条 · 按住往下拖就变回窗口"
             onPointerDown={(e) => {
               if (e.button !== 0) return
-              e.preventDefault()
               // 拖动会话由父层统一处理（离开引导条即变回窗口）
               panel.onDragStart(e.nativeEvent)
             }}
+            onClick={() => panel.onExpand()}
           >
             <span className="g-panel-chip-grip" aria-hidden>
               ⠿
             </span>
             调试中心
-            <span className="g-panel-chip-key">-</span>
           </button>
         ) : null}
 
@@ -253,13 +250,13 @@ export function MapEditorBar({
           <button
             type="button"
             className="g-panel-chip-tune"
-            title="游戏属性控制器已收起 · 往下拖出引导条就变回窗口 · 点一下原地展开"
+            title="游戏属性控制器已收进引导条 · 按住往下拖就变回窗口"
             aria-label="游戏属性控制器（收起）"
             onPointerDown={(e) => {
               if (e.button !== 0) return
-              e.preventDefault()
               startTuneDrag(e.nativeEvent, 'chip')
             }}
+            onClick={() => collapseTune(false)}
           >
             <span className="g-panel-chip-grip" aria-hidden>
               ⠿
@@ -289,7 +286,7 @@ export function MapEditorBar({
         <button type="button" onClick={onCancel} title="保留草稿并回到对局">
           取消
         </button>
-        <button type="button" className="g-editor-done" disabled={!canFinish} onClick={onDone} title="保存地图并回到对局">
+        <button type="button" className="g-editor-done" disabled={!canFinish} onClick={onDone} title="回到对局（改动已实时保存）">
           完成
         </button>
 

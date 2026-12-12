@@ -7,7 +7,6 @@
 // 气泡靠 CSS 的 :hover / :focus-within 显示，不需要 JS 状态。
 
 import type { ReactNode } from 'react'
-import './tip.css'
 
 interface Props {
   /** 说明正文：这个值管什么 / 取值范围 / 改大了会怎样 */

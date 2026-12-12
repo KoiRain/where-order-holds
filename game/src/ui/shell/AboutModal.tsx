@@ -1,7 +1,7 @@
+import { FilterMark } from './OpticalFigures'
 import { useEffect, useRef } from 'react'
 import type { MouseEvent } from 'react'
 import type { AboutProps } from '../contracts'
-import './shell.css'
 
 export function About(props: AboutProps) {
   const { version, onClose } = props
@@ -16,9 +16,9 @@ export function About(props: AboutProps) {
   }
 
   return (
-    <div className="sh-modal-layer" onClick={handleBackdrop}>
+    <div className="sh-modal-layer oc-layer" onClick={handleBackdrop}>
       <div
-        className="sh-modal sh-about"
+        className="sh-modal sh-about oc-about oc-shell"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sh-about-title"
@@ -26,8 +26,8 @@ export function About(props: AboutProps) {
         ref={cardRef}
       >
         <header className="sh-modal-head sh-about-head">
-          <span className="sh-about-mark" aria-hidden="true" />
-          <p className="sh-kicker">关于</p>
+          <FilterMark channel={4}/>
+          <p className="sh-kicker">COLOPHON　/　关于</p>
           <h2 id="sh-about-title">存序无终</h2>
           <p className="sh-about-version">
             <span>版本</span>
@@ -64,7 +64,7 @@ export function About(props: AboutProps) {
               </li>
               <li>
                 <kbd className="sh-kbd">↑ / ↓</kbd>
-                倍速 ±1（图编 1–10，对局 1–3）
+                倍速 ±1（调试模式 1–10，对局 1–3）
               </li>
               <li>
                 <kbd className="sh-kbd">ESC</kbd>

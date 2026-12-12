@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react'
-import './game.css'
+
+import { OpticalBeam } from './OpticalBeam'
 
 interface Props {
   /** 第三个按钮的文案：调试模式里是「退出调试模式」 */
@@ -25,6 +26,8 @@ export function PauseOverlay({ exitLabel, onResume, onSettings, onExit }: Props)
     <div className="g-pause" role="dialog" aria-modal="true" aria-labelledby="g-pause-title">
       <div className="g-pause-panel g-dialog-panel" tabIndex={-1} ref={panelRef}>
         <header className="g-pause-head g-dialog-head">
+          <small className="bo-code">SHUTTER / HOLD</small>
+          <OpticalBeam mode="hold" />
           <h2 className="g-pause-title g-dialog-title" id="g-pause-title">
             暂停中
           </h2>

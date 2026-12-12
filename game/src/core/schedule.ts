@@ -60,7 +60,10 @@ export function normalizeScheduleTitle(raw: unknown): ScheduleTitle | undefined 
   const durationSeconds = typeof seconds === 'number' && Number.isFinite(seconds) && seconds > 0
     ? Math.max(TITLE_SECONDS_MIN, Math.min(TITLE_SECONDS_MAX, Math.round(seconds * 10) / 10)) : undefined
   const notes = normalizeTitleNotes('notes' in raw ? raw.notes : undefined)
-  return { text, tier, ...(subtitle && { subtitle }), ...(durationSeconds && { durationSeconds }), ...(notes.length && { notes }) }
+  const color = 'color' in raw && typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color)
+    ? raw.color.toLowerCase() : undefined
+  return { text, tier, ...(subtitle && { subtitle }), ...(durationSeconds && { durationSeconds }),
+    ...(notes.length && { notes }), ...(color && { color }) }
 }
 
 // ---------------------------------------------------------------- 时间轴

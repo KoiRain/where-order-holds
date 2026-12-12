@@ -74,19 +74,19 @@ export interface ViewState {
  */
 const PAL = {
   // ── 底：近黑中性（#0b0d10 系列） ─────────────────────────────
-  bg: '#0e1013',
-  ink: '#0b0d10',
+  bg: '#121a1d',
+  ink: '#0d1416',
   black: '#000000',
   white: '#ffffff',
 
   // ── 灰：地块 / 墙体 / 描边 / 次级文字 ───────────────────────
-  grid: '#1a1e22',
-  normal: '#23282d',
-  path: '#414a54',
-  pathDot: '#646f7b',
-  wallFill: '#1b2025',
-  wallLine: '#4c5761',
-  towerFill: '#14232a',
+  grid: '#263538',
+  normal: '#2a383a',
+  path: '#465b5d',
+  pathDot: '#779294',
+  wallFill: '#1b292b',
+  wallLine: '#586f71',
+  towerFill: '#172b30',
   /** 弹坑 / 泼洒斑 */
   crater: '#2a2f34',
   grayMid: '#8b939b',
@@ -974,16 +974,7 @@ const UPGRADE_LOOK = {
   /** 序锚升级的震屏窗口 */
   shakeFrom: 0.04,
   shakeTo: 0.42,
-  /** Lv3 起：降饱和 240ms（0 → 0.35 → 0） */
-  desatDur: 0.24,
-  desatPeak: 0.35,
-  /** Lv3 起：等级色薄雾 300ms 淡出（0.2–0.5s） */
-  fogFrom: 0.2,
-  fogTo: 0.5,
-  fogAlpha: 0.12,
-  /** Lv4：全屏色洗 420ms（0 → 0.32 → 0） */
-  washDur: 0.42,
-  washPeak: 0.32,
+  screenPulse: 0.56,
   /** Lv4：慢镜 0.35s 内 0.35 → 1（只缩表现层时钟，不碰 state.time） */
   slowDur: 0.35,
   slowFrom: 0.35,
@@ -1218,7 +1209,23 @@ function enemyBodyCanUseAtlas(e: Enemy): boolean {
     e.slowT <= 0 && e.hitFlash <= 0 && e.squashT <= 0 && e.radius < BODY_ATLAS_HALF - 1
 }
 
+/** Read current positions, not the last reached path node or a scheduled spawn. */
+export function collectOccupiedEntries(state: GameState, occupied: Set<number>): void {
+  occupied.clear()
+  if (!state.spawns.length) return
+  for (const e of state.enemies) {
+    const x = Math.floor(e.x / state.cell), y = Math.floor(e.y / state.cell)
+    if (e.hp <= 0 || x < 0 || x >= state.cols || y < 0 || y >= state.rows) continue
+    const i = y * state.cols + x
+    if (state.tiles[i] === TILE_SPAWN) {
+      occupied.add(i)
+      // Several enemies may occupy the same tile.
+    }
+  }
+}
+
 export class Renderer {
+  private readonly occupiedEntries = new Set<number>()
   /**
    * T11α-e：上一帧真正按 `oreArt` 画过的格子。
    * 只给验收脚本读（证明"画布确实按手绘图在画"），不参与绘制决策。
@@ -1257,6 +1264,7 @@ export class Renderer {
   /** N05：当前这次震屏的总时长与幅度 —— 由 HIT_FEEDBACK 表写入 */
   private shakeDur = 0.18
   private shakeAmp = 0
+  private readonly reducedMotion = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
   /** N05：渲染侧顿帧冷却（秒），避免满屏命中把模拟按停 */
   private hitStopCd = 0
   /** 58 号 M-77：已经画过的最大弹丸 id —— 用来发现"这一帧刚裂出来的小箭" */
@@ -1361,7 +1369,7 @@ export class Renderer {
     ctx.scale(cam.scale, cam.scale)
     let shakeX = 0
     let shakeY = 0
-    if (this.shakeT > 0) {
+    if (this.shakeT > 0 && !this.reducedMotion?.matches) {
       const k = this.shakeDur > 0 ? Math.min(1, this.shakeT / this.shakeDur) : 1
       const amp = this.shakeAmp * k
       shakeX = Math.sin(now * 97) * amp
@@ -1376,7 +1384,7 @@ export class Renderer {
     // 以前它排在 drawDirt 前面，铺一层污浊就整条看不见、也点不中。
     this.drawEditorPaths(ctx, state, view)
     this.drawAnchor(ctx, state, now)
-    this.drawSpawns(ctx, state, now)
+    this.drawSpawns(ctx, state)
     this.drawHover(ctx, state, view)
     this.drawTowers(ctx, state, view, now)
     const left = -cam.x / cam.scale - shakeX
@@ -1571,18 +1579,14 @@ export class Renderer {
       if (tile === TILE_PATH || tile === TILE_SPAWN || tile === TILE_ANCHOR) {
         ctx.fillStyle = PATH
         ctx.fillRect(x, y, cell, cell)
-        // 路面纹理：一格 4 个小点（碎石），位置按格固定，不随帧跳动
-        {
-          const cx = i % state.cols
-          const cy = Math.floor(i / state.cols)
-          const rnd = mulberry32(7919 + cx * 131 + cy * 977)
-          ctx.fillStyle = PATH_DOT
-          for (let k = 0; k < 4; k++) {
-            const px = x + dotMargin + rnd() * dotRoom
-            const py = y + dotMargin + rnd() * dotRoom
-            ctx.fillRect(Math.round(px), Math.round(py), dot, dot)
-          }
-        }
+        // A stamped plate with two joint marks; keep the lane centre clear for units.
+        ctx.fillStyle = PATH_DOT
+        // Two offset registration marks leave the centre legible under a crowd.
+        const hair = Math.max(0.6, cell / 42)
+        ctx.fillRect(x + cell * .10, y + cell * .13, cell * .29, hair)
+        ctx.fillRect(x + cell * .10, y + cell * .13, hair, cell * .14)
+        ctx.fillRect(x + cell * .65, y + cell * .82, cell * .23, hair)
+        ctx.fillRect(x + cell * .84, y + cell * .75, hair, cell * .08)
       } else if (tile === TILE_ORE || tile === TILE_VEIN) {
         // T11α：灰底（沿用普通地块）→ 序青纹样。矿产 = 点，矿脉 = 横向层理。
         // T11α-f：这一格如果手绘过，就只按手绘格块画；没画过才走程序生成。
@@ -1845,40 +1849,30 @@ export class Renderer {
     ctx.restore()
   }
 
-  private drawSpawns(ctx: CanvasRenderingContext2D, state: GameState, now: number): void {
+  private drawSpawns(ctx: CanvasRenderingContext2D, state: GameState): void {
     const cell = state.cell
-    const pulse = 0.7 + 0.2 * Math.sin(now * 2.4)
-    const bright = PAL.error
+    collectOccupiedEntries(state, this.occupiedEntries)
     for (const s of state.spawns) {
-      // 地块已经不是刷怪点了（被路面/墙/序锚覆盖）就别再画 —— 否则会出现
-      // "图上明明有刷怪块、校验却说没有刷怪点"的矛盾
       if (state.tiles[s] !== TILE_SPAWN) continue
-      const cx = s % state.cols
-      const cy = Math.floor(s / state.cols)
-      const x = cx * cell
-      const y = cy * cell
-      ctx.fillStyle = DIRT_BASE
+      const x = (s % state.cols) * cell
+      const y = Math.floor(s / state.cols) * cell
+      const cx = x + cell / 2, cy = y + cell / 2
+      const active = this.occupiedEntries.has(s)
+      ctx.fillStyle = active ? DIRT_BASE : PAL.normal
       ctx.fillRect(x, y, cell, cell)
-      // 亮红外框 + 四角刻痕：和"污浊噪点块"彻底分开
-      ctx.strokeStyle = rgba(bright, pulse)
-      ctx.lineWidth = STROKE.line
-      ctx.strokeRect(x + 0.5, y + 0.5, cell - 1, cell - 1)
-      const k = Math.max(3, Math.round(cell * 0.16))
-      ctx.fillStyle = bright
-      ctx.fillRect(x + 1, y + 1, k, 1)
-      ctx.fillRect(x + 1, y + 1, 1, k)
-      ctx.fillRect(x + cell - 1 - k, y + 1, k, 1)
-      ctx.fillRect(x + cell - 2, y + 1, 1, k)
-      ctx.fillRect(x + 1, y + cell - 2, k, 1)
-      ctx.fillRect(x + 1, y + cell - 1 - k, 1, k)
-      ctx.fillRect(x + cell - 1 - k, y + cell - 2, k, 1)
-      ctx.fillRect(x + cell - 2, y + cell - 1 - k, 1, k)
-      // 中心空心方块：一个"出口"的记号
-      const mid = cell / 2
-      ctx.strokeStyle = rgba(bright, 0.9)
-      ctx.strokeRect(x + mid - 4, y + mid - 4, 8, 8)
-      ctx.fillStyle = bright
-      ctx.fillRect(x + mid - 1, y + mid - 1, 2, 2)
+      ctx.strokeStyle = active ? PAL.entropyFlash : PAL.grayMid
+      ctx.lineWidth = active ? STROKE.bold : STROKE.line
+      ctx.strokeRect(x + 1, y + 1, cell - 2, cell - 2)
+      // Same diamond as the operation map. An empty entrance is terrain, not a warning.
+      const r = cell * .25
+      ctx.beginPath()
+      ctx.moveTo(cx, cy - r)
+      ctx.lineTo(cx + r, cy)
+      ctx.lineTo(cx, cy + r)
+      ctx.lineTo(cx - r, cy)
+      ctx.closePath()
+      if (active) { ctx.fillStyle = PAL.entropy; ctx.fill() }
+      ctx.stroke()
     }
   }
 
@@ -1897,6 +1891,20 @@ export class Renderer {
     const cell = state.cell
     const c = cellCenterOf(state.anchorCell, state.cols, cell)
     const grow = this.anchorGrow
+    // Open registration corners identify the anchor without covering its level glyph.
+    const r = cell * .48, arm = cell * .13
+    ctx.save()
+    ctx.translate(c.x, c.y)
+    ctx.strokeStyle = rgba(state.integrity <= state.maxIntegrity * .35 ? ENTROPY : ORDER, .74)
+    ctx.lineWidth = STROKE.line
+    ctx.beginPath()
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      ctx.moveTo(sx * (r - arm), sy * r)
+      ctx.lineTo(sx * r, sy * r)
+      ctx.lineTo(sx * r, sy * (r - arm))
+    }
+    ctx.stroke()
+    ctx.restore()
 
     if (grow) {
       // 旧结构 180ms 淡出
@@ -2006,8 +2014,17 @@ export class Renderer {
       ctx.lineWidth = STROKE.fine
       ctx.strokeRect(-box / 2, -box / 2, box, box)
     }
-    ctx.fillStyle = rgba(color, 0.92)
-    ctx.fillRect(-dot / 2, -dot / 2, dot, dot)
+    // ◎ matches the operation map; keep the outer level silhouette and its colour.
+    const coreR = dot * 1.15
+    ctx.strokeStyle = PAL.order
+    ctx.lineWidth = STROKE.line
+    ctx.beginPath()
+    ctx.arc(0, 0, coreR, 0, Math.PI * 2)
+    ctx.stroke()
+    ctx.fillStyle = PAL.order
+    ctx.beginPath()
+    ctx.arc(0, 0, coreR * .46, 0, Math.PI * 2)
+    ctx.fill()
 
     // ── Lv2：菱形四顶点各一截朝外短刻线 ─────────────────────────
     if (tier >= 2) {
@@ -3471,6 +3488,7 @@ export class Renderer {
     // 58 号 M-77：新裂出来的小箭 → 原地一个 0.1s 白点 + N 条 4px 方向线
     this.noticeSplitBursts(state)
     for (const p of state.projectiles) {
+      if (p.launchDelay && p.launchDelay > 0) continue
       const form = p.form ?? DEFAULT_FORM
       // N08：先落一层 1px 高的投射阴影（下移 3~5px），弹体才像"离地飞"而不是贴在格子上
       if (form.net) { this.drawFlyingNet(ctx,state,p); continue }
@@ -3838,6 +3856,7 @@ export class Renderer {
     let maxId = this.seenProjMax
     const fresh: GameState['projectiles'] = []
     for (const p of state.projectiles) {
+      if (p.launchDelay && p.launchDelay > 0) continue
       if (p.id > maxId) maxId = p.id
       if (p.id > this.seenProjMax && (p.splitDepth ?? 0) > 0) fresh.push(p)
     }
@@ -4285,6 +4304,7 @@ export class Renderer {
   private trackArcProjectiles(state: GameState, nowMs: number): void {
     const live: { x: number; y: number; t: number }[] = []
     for (const p of state.projectiles) {
+      if (p.launchDelay && p.launchDelay > 0) continue
       if (p.form?.glow === 'arc') live.push({ x: p.x, y: p.y, t: nowMs })
     }
     for (const old of this.arcSeen) {
@@ -4983,20 +5003,25 @@ export class Renderer {
         ctx.lineTo(x2, y2)
         ctx.stroke()
       } else if (m.kind === 'flash') {
-        // N13：过曝不再是实心白饼 —— 径向渐变，中心纯白 → 40% 处青白半透 → 边缘透明。
-        // 半径/寿命仍来自 HIT_FEEDBACK（m.size 就是表里的 flashRadius），
-        // 只做 35% 的轻微扩张，重档的 11px 也不会糊住目标。渐变每次绘制现建，不缓存。
+        // The contact core gives the exact hit location. The halo is reserved for heavy hits.
         const tier = m.tier ?? -1
-        const alpha = tier === 2 ? 1 : tier === 1 ? 0.8 : tier === 0 ? 0.6 : 1
-        const k = a * alpha
-        const s = Math.max(1, m.size * (tier >= 0 ? 1 + t * 0.35 : 1 - t * 0.6))
-        const g = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, s)
-        g.addColorStop(0, rgba(PAL.white, k))
-        g.addColorStop(0.4, rgba(PAL.orderWhite, k * 0.55))
-        g.addColorStop(1, rgba(PAL.orderWhite, 0))
-        ctx.fillStyle = g
+        const size = Math.max(1, m.size * (1 - t * .58))
+        if (tier === 2) {
+          const radius = m.size * (1 + t * .45)
+          const glow = ctx.createRadialGradient(m.x, m.y, 0, m.x, m.y, radius)
+          glow.addColorStop(0, rgba(PAL.orderWhite, a * .62))
+          glow.addColorStop(1, rgba(PAL.orderWhite, 0))
+          ctx.fillStyle = glow
+          ctx.fillRect(m.x - radius, m.y - radius, radius * 2, radius * 2)
+        }
+        const half = size * (tier === 2 ? .39 : .33)
+        ctx.fillStyle = rgba(PAL.white, a * (tier === 0 ? .72 : 1))
         ctx.beginPath()
-        ctx.arc(m.x, m.y, s, 0, Math.PI * 2)
+        ctx.moveTo(m.x, m.y - half)
+        ctx.lineTo(m.x + half, m.y)
+        ctx.lineTo(m.x, m.y + half)
+        ctx.lineTo(m.x - half, m.y)
+        ctx.closePath()
         ctx.fill()
       } else if (m.kind === 'smoke') {
         // 54 号 V4：细烟向上漂、散开
@@ -5492,76 +5517,54 @@ export class Renderer {
     ctx.stroke()
   }
 
-  private drawScreenFx(
-    ctx: CanvasRenderingContext2D,
-    state: GameState,
-    now: number,
-    cam: Camera,
-  ): void {
-    if (state.breathT >= 0 && state.breathT <= 1.9) {
-      const a = 0.06 * (1 - state.breathT / 1.9)
-      ctx.fillStyle = rgba(PAL.orderSoft, a)
-      ctx.fillRect(0, 0, this.cssW, this.cssH)
+  private drawScreenFx(ctx: CanvasRenderingContext2D, state: GameState, now: number, cam: Camera): void {
+    const quiet = this.reducedMotion?.matches ?? false
+    if (state.breathT >= 0 && state.breathT <= 0.8) {
+      const fade = 1 - state.breathT / 0.8
+      const y = this.cssH - 2
+      ctx.fillStyle = rgba(PAL.orderSoft, fade * .6)
+      ctx.fillRect(0, y, this.cssW, 1)
     }
 
-    // T9.9.5：序锚升级的全屏拍子按档递进。
-    //   Lv2：不闪全屏（世界层光柱 + 方框足够）
-    //   Lv3：0–240ms 降饱和 0 → 0.35 → 0；200–500ms 径向薄雾
-    //   Lv4：0–420ms 全屏色洗 0 → 0.32 → 0；200–500ms 径向薄雾
-    for (const f of this.upFx) {
-      if (!f.anchor) continue
-
-      if (f.tier >= 3 && f.t <= UPGRADE_LOOK.desatDur) {
-        // 降饱和：用 saturation 混合模式刷一层中性灰（只改表现，不改画布像素内容）
-        const k =
-          f.t < UPGRADE_LOOK.desatDur / 2
-            ? f.t / (UPGRADE_LOOK.desatDur / 2)
-            : 1 - (f.t - UPGRADE_LOOK.desatDur / 2) / (UPGRADE_LOOK.desatDur / 2)
-        ctx.save()
-        ctx.globalCompositeOperation = 'saturation'
-        ctx.globalAlpha = Math.max(0, Math.min(1, UPGRADE_LOOK.desatPeak * k))
-        ctx.fillStyle = '#808080'
-        ctx.fillRect(0, 0, this.cssW, this.cssH)
-        ctx.restore()
+    // High-tier upgrades propagate from the actual anchor position, in screen space.
+    // The central playfield stays readable during the expansion.
+    if (!quiet) for (const effect of this.upFx) {
+      if (!effect.anchor || effect.tier < 3 || effect.t >= UPGRADE_LOOK.screenPulse) continue
+      const x = cam.x + effect.x * cam.scale
+      const y = cam.y + effect.y * cam.scale
+      const progress = effect.t / UPGRADE_LOOK.screenPulse
+      const reach = Math.hypot(this.cssW, this.cssH) * (1 - (1 - progress) ** 2)
+      const echo = effect.tier >= 4 ? .68 : .43
+      ctx.strokeStyle = rgba(effect.color, (1 - progress) ** 2 * echo)
+      ctx.lineWidth = STROKE.line
+      ctx.beginPath()
+      for (const side of [-1, 1]) {
+        const edge = x + side * reach
+        const notch = Math.min(24, reach * .17)
+        ctx.moveTo(edge, y - notch)
+        ctx.lineTo(edge + side * notch, y)
+        ctx.lineTo(edge, y + notch)
+        ctx.moveTo(edge + side * notch, y)
+        ctx.lineTo(edge + side * notch * 3, y)
       }
-
-      if (f.tier >= 4 && f.t <= UPGRADE_LOOK.washDur) {
-        const k = f.t / UPGRADE_LOOK.washDur
-        const a =
-          UPGRADE_LOOK.washPeak * (k < 0.35 ? k / 0.35 : 1 - (k - 0.35) / 0.65)
-        ctx.fillStyle = rgba(f.color, Math.max(0, a))
-        ctx.fillRect(0, 0, this.cssW, this.cssH)
-      }
-
-      if (f.tier >= 3 && f.t >= UPGRADE_LOOK.fogFrom && f.t <= UPGRADE_LOOK.fogTo) {
-        const sx = cam.x + f.x * cam.scale
-        const sy = cam.y + f.y * cam.scale
-        const span = UPGRADE_LOOK.fogTo - UPGRADE_LOOK.fogFrom
-        const k = (f.t - UPGRADE_LOOK.fogFrom) / span
-        const fadeIn = Math.min(1, (f.t - UPGRADE_LOOK.fogFrom) / 0.08)
-        const a = UPGRADE_LOOK.fogAlpha * fadeIn * (1 - k)
-        const maxR = Math.hypot(
-          Math.max(sx, this.cssW - sx),
-          Math.max(sy, this.cssH - sy),
-        )
-        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, Math.max(1, maxR))
-        g.addColorStop(0, rgba(f.color, 0))
-        g.addColorStop(0.35, rgba(f.color, a * 0.18))
-        g.addColorStop(0.7, rgba(f.color, a * 0.55))
-        g.addColorStop(1, rgba(f.color, a))
-        ctx.fillStyle = g
-        ctx.fillRect(0, 0, this.cssW, this.cssH)
-      }
+      ctx.stroke()
     }
 
-    // T5：序锚上限可调（甚至 -1 无限），濒危红框按比例算
-    const hpRatio = state.maxIntegrity > 0 ? state.integrity / state.maxIntegrity : 1
-    if (hpRatio <= 0.35) {
-      const a = (0.35 - hpRatio) / 0.35
-      const pulse = 0.35 + 0.35 * Math.sin(now * 3.4)
-      ctx.strokeStyle = rgba(ERROR, Math.min(0.6, a * pulse + 0.1))
-      ctx.lineWidth = STROKE.bold
-      ctx.strokeRect(1, 1, this.cssW - 2, this.cssH - 2)
+    const ratio = state.maxIntegrity > 0 ? state.integrity / state.maxIntegrity : 1
+    if (ratio > .35) return
+    const pressure = (.35 - ratio) / .35
+    const pulse = quiet ? 1 : .72 + .28 * Math.sin(now * 3.4)
+    const length = 18 + 38 * pressure
+    ctx.strokeStyle = rgba(ERROR, (.32 + .52 * pressure) * pulse)
+    ctx.lineWidth = STROKE.bold
+    ctx.beginPath()
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+      const x = sx > 0 ? 3 : this.cssW - 3
+      const y = sy > 0 ? 3 : this.cssH - 3
+      ctx.moveTo(x, y + sy * length)
+      ctx.lineTo(x, y)
+      ctx.lineTo(x + sx * length, y)
     }
+    ctx.stroke()
   }
 }

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 
 const read = (p: string): string => readFileSync(p, 'utf8') as string
-const css = read('src/ui/game/loadoutPanel.css')
+const css = read('src/ui/optics/layout/wiring.css')
 
 describe('T9.5 面板视觉基线（全屏 / 星点 / 星级光环 / 脉冲 / 材质）', () => {
   it('全屏、星点、星级光环、连线脉冲、材质都在', () => {
@@ -14,6 +14,6 @@ describe('T9.5 面板视觉基线（全屏 / 星点 / 星级光环 / 脉冲 / �
     expect(css).toMatch(/@keyframes lo4-pulse-run/)
     expect(css).toMatch(/stroke-dasharray|stroke-dashoffset/)
     expect(css).toMatch(/animation-delay/)
-    expect(css).toMatch(/repeating-linear-gradient/)
+    expect(read('src/ui/optics/workstations.css')).toMatch(/repeating-linear-gradient/)
   })
 })

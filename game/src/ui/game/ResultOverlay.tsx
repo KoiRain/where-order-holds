@@ -1,5 +1,6 @@
 import type { ResultOverlayProps } from '../contracts'
-import './game.css'
+
+import { OpticalBeam } from './OpticalBeam'
 
 const pad2 = (v: number) => String(v).padStart(2, '0')
 
@@ -33,6 +34,7 @@ export function ResultOverlay({ view, onRetry, onLevelSelect }: ResultOverlayPro
         </div>
 
         <div className="g-result-body g-dialog-body">
+          <div className="bo-record"><span className="bo-code">FIELD RECORD / {view.won ? 'CLOSED' : 'LOST'}</span><OpticalBeam mode={view.won ? 'through' : 'broken'} /></div>
           <div className="g-result-heading">
             <h2 id="g-result-title">{title}</h2>
             {view.phi ? (

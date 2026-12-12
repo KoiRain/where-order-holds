@@ -271,6 +271,8 @@ export type ScheduleTitleTier = 'brief' | 'grand' | 'epic'
 export interface ScheduleTitle {
   text: string
   subtitle?: string
+  /** 入场演出主题色，缺省随潮。 */
+  color?: string
   durationSeconds?: number
   notes?: string[]
   tier: ScheduleTitleTier
@@ -1062,9 +1064,16 @@ export interface Enemy {
   returnCell?: number
 }
 
+export interface SplitStage {
+  form: import('./vfx6').Form
+  forks: SplitBranch[]
+  mech: Mechanics
+}
+
 export interface SplitBranch {
   spec: SplitSpec
-  children: SplitBranch[]
+  outputs?: Record<number, SplitStage>
+  defaultOutput?: SplitStage
 }
 
 export interface OilPatch {
@@ -1111,6 +1120,7 @@ export interface Projectile {
   split?: SplitSpec | null
   /** 只携带自己这一支的下游分裂件。 */
   splitPlan?: SplitBranch[]
+  launchDelay?: number
   splitDepth?: number
   flightAge?: number
   /** 电流裂支已经分配好的目标与本次放电共用命中表。 */

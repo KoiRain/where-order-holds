@@ -5,7 +5,6 @@ import type {
   InfoPopupProps,
   TowerInfoView,
 } from '../contracts'
-import './game.css'
 
 const num = (v: number): string => (Number.isFinite(v) ? v.toFixed(1) : '0.0')
 const two = (v: number): string => (Number.isFinite(v) ? v.toFixed(2) : '0.00')
@@ -170,19 +169,20 @@ function EnemyBody({ view }: { view: EnemyInfoView }) {
   )
 }
 
-export function InfoPopup(props: InfoPopupProps) {
+export function InfoPopup(props: InfoPopupProps & { towerName?: string }) {
   const { view, onClose, onUpgrade } = props
   if (!view) return null
 
   const title =
     view.kind === 'tower'
-      ? '弹射塔'
+      ? (props.towerName ?? '弹射塔')
       : view.kind === 'anchor'
         ? '序锚'
         : view.name
 
   return (
     <aside className="g-popup" data-kind={view.kind} aria-label={`${title}详情`}>
+      <div className="bo-popup-band"><span className="bo-code">OBJECT / {view.kind.toUpperCase()}</span><i /></div>
       <header className="g-popup-head">
         <h2 className="g-popup-title">{title}</h2>
         <div className="g-popup-actions">
@@ -195,7 +195,7 @@ export function InfoPopup(props: InfoPopupProps) {
               title="E 生长 · T 套用模板"
               aria-label="生长"
             >
-              +
+              装配
             </button>
           ) : null}
           <button type="button" className="g-popup-close" onClick={onClose} aria-label="关闭">

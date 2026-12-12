@@ -1,3 +1,4 @@
+import './tool-optics.css'
 import { projectStorage } from '../../save/fileStorage'
 import { useEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
@@ -5,7 +6,7 @@ import { NumField } from './NumField'
 import { BalancePanel, type BalancePanelProps } from './BalancePanel'
 import { Tip } from './Tip'
 import { ScheduleTitleField } from './ScheduleTitle'
-import type { ScheduleTitleCue } from '../../game/scheduleTitles'
+import { scheduleTitleTideColor, type ScheduleTitleCue } from '../../game/scheduleTitles'
 import { WaveChipRow, type WaveChipItem } from './WaveChipRow'
 import { findEnemy, findLevel } from '../../data'
 import {
@@ -22,7 +23,7 @@ import {
   samePhaseTables,
   serializeDayPhases,
 } from '../../core/tide'
-import { daySeconds, scheduleFromPlan, tideStarts, validateSchedule } from '../../core/schedule'
+import { daySeconds, scheduleFromPlan, tideDefFromDay, tideStarts, validateSchedule } from '../../core/schedule'
 import { useTunables } from './TunablesContext'
 import type { MouseEvent as ReactMouseEvent, PointerEvent as ReactPointerEvent } from 'react'
 import type {
@@ -48,7 +49,6 @@ import {
   type ScheduleSaveResult,
   validatePlan,
 } from '../../game/spawnPlan'
-import './spawnPanel.css'
 
 /* ==================================================================
    T10.0.12 窗口化：页签拖出 / 共用 z 序 / 拖出窗口的几何记忆
@@ -147,28 +147,6 @@ interface PersistedFloat extends FloatBox {
 }
 
 const FLOAT_STORE_PREFIX = 'cunxu.win.v1.'
-
-/* T10.1.02：「-」收成的窄条状态（和游戏属性控制器同一套手感）。 */
-const SPAWN_MIN_KEY = 'cunxu.spawn.min.v1'
-
-function loadSpawnMinimized(): boolean {
-  try {
-    if (!projectStorage()) return false
-    return projectStorage()!.getItem(SPAWN_MIN_KEY) === '1'
-  } catch {
-    return false
-  }
-}
-
-function saveSpawnMinimized(v: boolean): void {
-  try {
-    if (!projectStorage()) return
-    if (v) projectStorage()!.setItem(SPAWN_MIN_KEY, '1')
-    else projectStorage()!.removeItem(SPAWN_MIN_KEY)
-  } catch {
-    /* ignore */
-  }
-}
 
 const floatStorage = projectStorage
 
@@ -310,7 +288,7 @@ export function usePageDetach(
   }
 
   const ghostEl = ghost ? (
-    <div className="cx-drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
+    <div data-tool="ghost" className="cx-drag-ghost" style={{ left: ghost.x, top: ghost.y }}>
       {ghost.label}
     </div>
   ) : null
@@ -429,7 +407,7 @@ export function DetachedWindow({
   return (
     <div
       ref={rootRef}
-      className="cx-win"
+      data-tool="branch" className="cx-win"
       data-win={scope}
       data-page={page}
       style={{ left: box.x, top: box.y, width: box.w, height: box.h, zIndex: z }}
@@ -650,9 +628,6 @@ interface Props {
   onApply(): void
   onScheduleDraft(next: ScheduleDef): void
   onTitlePreview(cue: ScheduleTitleCue): void
-  onReset(): void
-  onExport(): void
-  onImport(file: File): void
   /** 岔口（手绘路线） */
   junctions: Junction[]
   selJunction: number
@@ -718,9 +693,6 @@ export function SpawnPanel({
   onApply,
   onScheduleDraft,
   onTitlePreview,
-  onReset,
-  onExport,
-  onImport,
   junctions,
   selJunction,
   selGroup,
@@ -798,10 +770,7 @@ export function SpawnPanel({
   const [lastEnemy, setLastEnemy] = useState<string>(enemies[0] ?? 'mote')
   /** 设置条是否展开 */
   const [showSettings, setShowSettings] = useState(false)
-  /** T10.1.02：「-」收成的 28px 窄条（不是关闭；状态记盘） */
-  const [minimized, setMinimized] = useState<boolean>(() => loadSpawnMinimized())
   const panelRef = useRef<HTMLDivElement>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
   /** 缩放起点：按下把手时记下当时的宽高与鼠标位置 */
   const resizeStart = useRef<{ w: number; h: number; x: number; y: number; id: number } | null>(null)
 
@@ -1462,24 +1431,8 @@ export function SpawnPanel({
     }
   }
 
-  /** 「-」：收成 28px 窄条，再点一下展开；状态记盘，刷新后保持 */
-  const toggleMinimized = (): void => {
-    setMinimized((v) => {
-      const next = !v
-      saveSpawnMinimized(next)
-      return next
-    })
-  }
-
-  /**
-   * 「×」：关进顶部引导条（不是窄条）。
-   * 先把窄条状态清掉，点引导条芯片回来时是完整窗口 —— 和游戏属性控制器一致。
-   */
+  /** 「×」：关进顶部引导条 —— 之后再点引导条芯片，回来就是完整窗口 */
   const closePanel = (): void => {
-    if (minimized) {
-      setMinimized(false)
-      saveSpawnMinimized(false)
-    }
     onCollapse(true)
   }
 
@@ -1692,7 +1645,7 @@ export function SpawnPanel({
                     onFocus={() => setGroupId(g.id)}
                   />
                   <button type="button" className="spawn-icon" onClick={() => setGroupId(g.id)}>选</button>
-                  <button type="button" className="spawn-icon" onClick={() => dissolve(g.id)}>解散</button>
+                  <button type="button" className="spawn-icon" data-destructive onClick={() => dissolve(g.id)}>解散</button>
                 </div>
                 <div className="spawn-chips">
                   {g.cells.map((c) => (
@@ -1802,6 +1755,7 @@ export function SpawnPanel({
                       key={dayNode.id}
                       scope="day"
                       caption={`第 ${dayIndex + 1} 天`}
+                      tideColor={scheduleTitleTideColor(tideDefFromDay(dayNode))}
                       value={dayNode.title}
                       onChange={(title) => mutateSchedule((s) => { s.days[dayIndex]!.title = title })}
                       onPreview={onTitlePreview}
@@ -1827,7 +1781,7 @@ export function SpawnPanel({
                           type="button"
                           className="spawn-icon"
                           title="删掉这个潮（它下面的波会一起消失）"
-                          onClick={() => deleteTide(tideIndex)}
+                          data-destructive onClick={() => deleteTide(tideIndex)}
                         >
                           删
                         </button>
@@ -1881,7 +1835,7 @@ export function SpawnPanel({
                         onChange={(c) => patchTide({ color: c })}
                       />
                       <Tip
-                        text="主题色：只影响潮芯片、右栏和波刻度的颜色，不改玩家对局里的三色相。先点预设，或在右侧填 #rrggbb。"
+                        text="主题色用于潮芯片、波刻度和跟随潮色的入场标题。可点预设，或在右侧填 #rrggbb。"
                         className="tip-right"
                       />
                     </div>
@@ -1889,6 +1843,7 @@ export function SpawnPanel({
                       key={tideNode.id}
                       scope="tide"
                       caption={tideNode.name || `第 ${tideIndex + 1} 潮`}
+                      tideColor={scheduleTitleTideColor(tideDefFromDay(dayNode!), tideIndex)}
                       value={tideNode.title}
                       onChange={(title) => mutateSchedule((s) => { s.days[dayIndex]!.tides[tideIndex]!.title = title })}
                       onPreview={onTitlePreview}
@@ -2194,7 +2149,7 @@ export function SpawnPanel({
               >
                 + 新建岔口
               </button>
-              <button type="button" className="spawn-btn" onClick={onRemoveJunction} disabled={junctions.length === 0} title="删掉当前选中的岔口">
+              <button type="button" className="spawn-btn" data-destructive onClick={onRemoveJunction} disabled={junctions.length === 0} title="删掉当前选中的岔口">
                 删掉这个
               </button>
             </div>
@@ -2225,14 +2180,14 @@ export function SpawnPanel({
                           <button type="button" className="spawn-icon" onClick={() => onGroupWeight(-1)} title="这组的权重 −1">−</button>
                           <b title="基础分流权重。普通敌人按比例选路；敌种偏好另算。">{g.weight}</b>
                           <button type="button" className="spawn-icon" onClick={() => onGroupWeight(1)} title="这组的权重 +1">+</button>
-                          <button type="button" className="spawn-icon" onClick={onClearGroup} title="清空这一组里画过的格子（不会删组）">清格子</button>
+                          <button type="button" className="spawn-icon" data-destructive onClick={onClearGroup} title="清空这一组里画过的格子（不会删组）">清格子</button>
                         </>
                       ) : null}
                     </div>
                   ))}
                   <div className="spawn-row">
                     <button type="button" className="spawn-btn" onClick={() => onAddGroup(j.id)} title="给这个岔口再加一组（分三条以上路时用）">+ 加一组</button>
-                    <button type="button" className="spawn-icon" onClick={() => onRemoveGroup(j.id)} disabled={j.groups.length <= 2} title="删掉当前选中的那一组（至少留两组）">删这组</button>
+                    <button type="button" className="spawn-icon" data-destructive onClick={() => onRemoveGroup(j.id)} disabled={j.groups.length <= 2} title="删掉当前选中的那一组（至少留两组）">删这组</button>
                   </div>
                 </div>
               ))
@@ -2311,65 +2266,16 @@ export function SpawnPanel({
 
   return (
     <>
-      {collapsed ? null : minimized ? (
-        /* T10.1.02：「-」收成的 28px 窄条 —— 标题 + 展开 / 关闭，位置和属性控制器一致 */
-        <div
-          ref={panelRef}
-          className="spawn-panel is-min"
-          data-role="spawn-min-bar"
-          style={{
-            top: box.y,
-            left: renderLeft,
-            ...(box.w ? { width: box.w } : renderW ? { width: renderW } : null),
-            height: 28,
-            ...(z !== 1 ? { transform: `scale(${z})`, transformOrigin: 'top left' } : null),
-            ...(prefs.alpha < 1 ? { ['--panel-alpha' as string]: prefs.alpha } : null),
-            zIndex: winZ,
-          }}
-          {...activate}
-          onPointerDown={(e) => e.stopPropagation()}
-        >
-          <div
-            className="spawn-head spawn-min-head"
-            onPointerDown={(e) => {
-              if (e.button !== 0) return
-              onDragStart(e.nativeEvent)
-            }}
-          >
-            <span className="spawn-title">调试中心</span>
-            <span className="spawn-min-hint">窄条</span>
-            <button
-              type="button"
-              className="spawn-icon"
-              data-role="spawn-min"
-              title="展开回完整窗口"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={toggleMinimized}
-            >
-              ▢
-            </button>
-            <button
-              type="button"
-              className="spawn-icon"
-              data-role="spawn-close"
-              title="关闭（收进顶部引导条）"
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={closePanel}
-            >
-              ×
-            </button>
-          </div>
-        </div>
-      ) : (
+            {collapsed ? null : (
     <div
       ref={panelRef}
-      className={`spawn-panel${tab === 'waves' ? ' is-waves' : ''}`}
+      data-tool="schedule" className={`spawn-panel${tab === 'waves' ? ' is-waves' : ''}`}
       style={{
         top: box.y,
         left: renderLeft,
         // 只有手动缩放过才写死宽高；没缩过就按 CSS 默认宽度、高度自适应内容
         ...(box.w ? { width: box.w } : renderW ? { width: renderW } : null),
-        ...(box.h ? { height: box.h, maxHeight: 'none' } : null),
+        ...(box.h ? { height: box.h, maxHeight: 'none' } : { height: 'min(78vh, 560px)' }),
         // 界面缩放：整个面板连内容一起缩。
         // 用 transform 而不是 CSS zoom —— zoom 会把 left/top 也一起缩放，
         // 拖动时的坐标换算就乱了；transform 从左上角缩放，位置不变。
@@ -2428,16 +2334,6 @@ export function SpawnPanel({
           title="调试中心设置（透明度 / 缩放 / 记住位置）"
         >
           ⚙
-        </button>
-        <button
-          type="button"
-          className="spawn-icon"
-          data-role="spawn-min"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={toggleMinimized}
-          title="收成一条窄条（再点一下展开；不是关闭）"
-        >
-          —
         </button>
         <button
           type="button"
@@ -2598,9 +2494,7 @@ export function SpawnPanel({
         <div className="spawn-row">
           {tab !== 'attrs' ? (
             <>
-              <button type="button" className="spawn-btn" onClick={onReset}>恢复默认</button>
-              <button type="button" className="spawn-btn" onClick={onExport}>导出</button>
-              <button type="button" className="spawn-btn" onClick={() => fileRef.current?.click()}>导入</button>
+              <span className="spawn-hint">改动实时保存 · 整图导入导出在图编顶部</span>
             </>
           ) : null}
           <button
@@ -2612,17 +2506,6 @@ export function SpawnPanel({
             完成
           </button>
         </div>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) onImport(f)
-            e.target.value = ''
-          }}
-        />
       </div>
 
       {/* 右下角拉伸：调试窗口可以缩放，尺寸记在 localStorage，下次还是这么大 */}
@@ -2829,8 +2712,8 @@ function ColorHex({ value, onChange }: { value: string; onChange(c: string): voi
       value={text}
       spellCheck={false}
       maxLength={7}
-      title="十六进制颜色（#rrggbb）。改这个潮的主题色，只影响面板。"
-      data-tip="十六进制颜色（#rrggbb）。只影响这个潮在面板上的颜色，不改玩家对局里的三色相。"
+      title="十六进制颜色（#rrggbb）。修改潮的主题色。"
+      data-tip="十六进制颜色（#rrggbb）。跟随潮色的入场标题也会更新。"
       onFocus={(e) => {
         focused.current = true
         e.currentTarget.select()

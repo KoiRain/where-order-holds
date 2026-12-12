@@ -1,0 +1,124 @@
+/* inspector — layout, input bounds and data-driven marks. */
+.tune-panel {
+  position: fixed;
+  z-index: 42;
+  width: 560px;
+  height: min(72vh, 720px);
+  display: flex;
+  flex-direction: column;
+}
+
+.tune-crumbs {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 5px 10px;
+  font-size: 11px;
+}
+.tune-crumb-wrap { display: inline-flex; align-items: center; gap: 2px; }
+.tune-crumb {
+  font-size: 11px;
+  padding: 1px 3px;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.tune-main {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+}
+.tune-nav {
+  flex: 0 0 92px;
+  display: flex;
+  flex-direction: column;
+}
+.tune-nav button {
+  font-size: 12px;
+  padding: 10px 6px;
+  cursor: pointer;
+  text-align: left;
+}
+.tune-body {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tune-detail-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tune-detail-head b { font-size: 13px; }
+.tune-detail-head .spawn-icon { margin-left: auto; }
+
+.tune-list { display: flex; flex-direction: column; gap: 4px; }
+.tune-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  text-align: left;
+  padding: 5px 8px;
+  cursor: pointer;
+  font-family: inherit;
+  position: relative;
+}
+.tune-card-name { font-size: 12px; }
+.tune-card-sub {
+  font-size: 10px;
+  font-family: ui-monospace, Consolas, monospace;
+}
+.tune-badge {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  font-size: 10px;
+}
+
+.tune-fields { display: flex; flex-direction: column; gap: 3px; }
+.tune-field {
+  display: grid;
+  grid-template-columns: minmax(110px, 1.2fr) 78px 86px 44px;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 4px;
+  font-size: 11px;
+  cursor: default;
+}
+.tune-field .spawn-input { width: 100%; }
+.tune-lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tune-default {
+  font-size: 10px;
+  font-family: ui-monospace, Consolas, monospace;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tune-field.is-changed .tune-default { text-decoration: line-through; opacity: 0.55; }
+.tune-reset { padding: 1px 4px; font-size: 10px; }
+.tune-empty { padding: 6px; }
+
+.tune-subtabs {
+  display: flex;
+}
+.tune-subtabs button {
+  flex: 1;
+  font-size: 11px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+.g-panel-chip-tune {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  padding: 3px 8px;
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}

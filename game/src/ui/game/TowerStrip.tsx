@@ -1,6 +1,5 @@
 import type { TowerType } from '../../core/part6'
 import type { TowerDef } from '../../core/types'
-import './towerStrip.css'
 
 interface Props {
   towers: TowerDef[]
@@ -96,6 +95,7 @@ export function Thumb({
 export function TowerStrip({ towers, placingId, energy, onPick }: Props) {
   return (
     <div className="tower-strip" role="radiogroup" aria-label="塔">
+      <span className="bo-code bo-rack-id" aria-hidden="true">RACK / {String(towers.length).padStart(2, '0')}</span>
       {towers.map((t, i) => {
         const key = t.hotkey || String(i + 1)
         const poor = energy < t.cost
@@ -106,7 +106,7 @@ export function TowerStrip({ towers, placingId, energy, onPick }: Props) {
             type="button"
             role="radio"
             aria-checked={on}
-            title={`${key} · ${t.name} · ${t.cost} 序流${on ? '（再按一次取消）' : ''}`}
+            title={`${key} · ${t.name} · ${t.cost} 序流${on ? '（再次点击或按 Esc 取消）' : ''}`}
             className={`tower-item${on ? ' is-on' : ''}${poor ? ' is-poor' : ''}`}
             onClick={() => onPick(t.id)}
           >

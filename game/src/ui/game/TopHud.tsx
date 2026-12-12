@@ -2,8 +2,6 @@ import { phaseColor } from '../../core/tide'
 import type { Ref } from 'react'
 import type { TopHudProps } from '../contracts'
 import { formatResourceAmount } from './resourceAmount'
-import './game.css'
-import './hud-resources.css'
 
 function clampPct(v: number): number {
   if (!Number.isFinite(v)) return 0
@@ -24,7 +22,12 @@ function ResourceAmount({ amount }: { amount: number }) {
   return label.length > 4 ? <span className="g-hud-resource-wide">{label}</span> : label
 }
 
-export function TopHud(props: TopHudProps & { fpsRef?: Ref<HTMLSpanElement> }) {
+export function TopHud(props: TopHudProps & {
+  canPause?: boolean
+  fpsRef?: Ref<HTMLSpanElement>
+  deployPending?: boolean
+  anchorHits?: number
+}) {
   const {
     levelIdentity,
     remaining,
@@ -40,20 +43,41 @@ export function TopHud(props: TopHudProps & { fpsRef?: Ref<HTMLSpanElement> }) {
   const total = tide ? tideSpan(tide) : 1
   const progress = tide ? clampPct((tide.now / total) * 100) : 0
   const snow = tide?.snow === true
-  const count = String(safeInt(remaining))
+  const live = safeInt(remaining)
+  const count = String(live)
+  const contact = live > 0 ? 'live' : props.deployPending ? 'deploy' : 'empty'
+  const contactLabel = contact === 'live' ? `场上 ${count} 个熵体` : contact === 'deploy' ? '部署中，场上无熵体' : '场上无熵体'
+
+  const hits = safeInt(props.anchorHits ?? 0)
+  const anchorLabel = hits ? `序锚累计受击 ${hits} 次` : '序锚未受击'
 
   return (
     <header
       className="g-hud"
       data-role="hud-level-identity"
-      aria-label={`${levelIdentity}；场上 ${safeInt(remaining)} 个熵体`}
+      aria-label={`${levelIdentity}；${contactLabel}`}
     >
       <div className="g-hud-left">
         <div className="g-hud-wave" title={levelIdentity}>
+          <small className="bo-code bo-hud-id">序锚取景器 / FIELD</small>
           <span className="g-hud-wave-count">{levelIdentity}</span>
-          <span className="g-hud-remaining" title={`场上 ${safeInt(remaining)} 个熵体`}>
-            场上 <b className="g-num" style={{ fontSize: `${Math.min(12, 51 / count.length)}px` }}>{count}</b>
-          </span>
+          <div className="g-combat-signals">
+            {props.anchorHits !== undefined && (
+              <span key={hits} className="g-anchor-signal" data-hit={hits > 0 || undefined} title={anchorLabel} aria-label={anchorLabel}>
+                <svg viewBox="0 0 16 16" aria-hidden="true">
+                  <circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" />
+                  <circle cx="8" cy="8" r="2.8" fill="currentColor" />
+                </svg>
+                {hits ? `累计受击 ${hits}` : '序锚'}
+              </span>
+            )}
+            <span className="g-hud-remaining" data-contact={contact} title={contactLabel}>
+              <svg className="g-contact-glyph" viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M10 2 18 10 10 18 2 10Z" />
+              </svg>
+              {contact === 'deploy' ? '部署中 · 熵体' : '场上熵体'} <b className="g-num" style={{ fontSize: `${Math.min(12, 51 / count.length)}px` }}>{count}</b>
+            </span>
+          </div>
         </div>
 
         <div className={`g-hud-tide${snow ? ' g-is-snow' : ''}`}>
@@ -150,6 +174,7 @@ export function TopHud(props: TopHudProps & { fpsRef?: Ref<HTMLSpanElement> }) {
       </div>
 
       <div className="g-hud-actions">
+        {props.canPause && <button className="g-hud-btn bo-pause-key" type="button" title="暂停（Esc）" aria-label="暂停游戏" onClick={props.onTogglePause}>Ⅱ</button>}
         {props.fpsRef && (
           <span title="最近约四分之一秒内绘制的帧数，折算为每秒" style={{ minWidth: '7ch', whiteSpace: 'nowrap', textAlign: 'right', fontSize: 11 }}>
             <span className="g-num" data-game-fps ref={props.fpsRef}>—</span> FPS

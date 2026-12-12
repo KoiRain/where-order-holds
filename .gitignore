@@ -1,8 +1,26 @@
 node_modules/
-.tmp/
 .shots/
 *.local
-.env*
-**/data/profile.json
-**/data/tester-work.json
-*.tmp
+.DS_Store
+Thumbs.db
+.tmp/
+
+# 夜间推进器的防重叠锁（本机临时文件，不入库）
+协作/.night-lock
+
+# 音频素材（T7.1）：外挂文件，体积大，不入库。
+# 需要的话把 mp3 放进 game/public/audio/，构建会原样拷到 dist/audio/。
+game/public/audio/*.mp3
+game/public/audio/*.wav
+game/public/audio/*.ogg
+game/dist/audio/
+game/src/audio/bgm/
+
+# 同步脚本每次覆写的备份（磁盘上留着，不入库 —— 否则每跑一次同步就把工作区弄脏）
+game/src/data/parts6.json.同步前.bak
+
+# 构造台运行时产物（快照/流水账/自动备份），不进版本库
+工具/_快照/
+工具/_日志/
+工具/_备份/自动/
+工具/配件表-上一版*.json

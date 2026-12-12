@@ -1,3 +1,9 @@
+import { OrderField } from './ui/shell/OrderField'
+import { FlightDeck } from './ui/optics/FlightDeck'
+import { notifyOptical } from './ui/optics/opticalNotice'
+import { SectorSurvey } from './ui/optics/SectorSurvey'
+import { createSurveyCamera } from './ui/optics/surveyTerrain'
+import { campaignFront, clearRank } from './save/campaign'
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { availableUnlocks, catalogRewards, clearRewardsFor } from './game/clearRewards'
 import { PARTS6 } from './data/parts6'
@@ -12,7 +18,6 @@ import {
   deleteLevel as deleteLevelFromOverlay,
   getLevelsRev,
   getLevelsSaveStatus,
-  isAddedLevel,
   moveLevel,
   moveSector,
   pasteLevel,
@@ -36,7 +41,6 @@ import {
   updateSettings,
 } from './save/save'
 import { GameScreen } from './game/GameScreen'
-import { FADE_LABELS, useFade } from './ui/FadeLayer'
 import { TunablesProvider } from './ui/game/TunablesContext'
 import { armAudio, play, setEnabled as setSfxEnabled, setVolume as setSfxVolume } from './audio/sfx'
 import { armMusic, play as playBgm, setEnabled as setMusicEnabled, setVolume as setMusicVolume } from './audio/bgm'
@@ -65,10 +69,16 @@ interface RunSpec {
 }
 
 export default function App() {
-  // T10.5：所有场景切换都从这层黑里过，别硬切
-  const fade = useFade()
   const [save, setSave] = useState<SaveData>(() => loadSave())
   const [screen, setScreen] = useState<Screen>('start')
+  const [traveling, setTraveling] = useState(false)
+  const [launch, setLaunch] = useState<{ x: number; y: number } | null>(null)
+  const [arriving, setArriving] = useState<{ x: number; y: number } | null>(null)
+  const [veil, setVeil] = useState(0)
+  const diveTimer = useRef(0)
+  const lastPoint = useRef<{ x: number; y: number } | null>(null)
+  const veilRef = useRef<HTMLDivElement | null>(null)
+  const arrive = useCallback(() => setTraveling(false), [])
   const [detailLevel, setDetailLevel] = useState<string | null>(null)
   const [selectedLevel, setSelectedLevel] = useState<string | null>(null)
   const [renameOnOpen, setRenameOnOpen] = useState(false)
@@ -81,7 +91,11 @@ export default function App() {
 
   // T11β-b：选关页开发者模式（在这个屏上按 / 调出命令条，输入 1 切换）
   const role = getRole()
-  const [devMode, setDevMode] = useState(role === 'tester')
+  const [listOpen, setDevMode] = useState(false)
+  const canManageLevels = role === 'developer' || role === 'tester'
+  const devMode = canManageLevels && listOpen
+  const [surveyCamera] = useState(createSurveyCamera)
+  const [warmField, setWarmField] = useState(false)
   // T11β-c：命令条是可见的输入框，不再是"盲按 / 再按 1"
   const [cmdOpen, setCmdOpen] = useState(false)
   // 关卡覆盖层一动就重算选关列表；`levelsRev` 也负责让状态条刷新
@@ -202,23 +216,53 @@ export default function App() {
 
   const closeDetail = useCallback(() => {
     play('back')
+    window.clearTimeout(diveTimer.current)
     setDetailLevel(null)
+  }, [])
+
+  /** 出关：关卡界面淡出、屏幕略暗 → 选关页从刚才那一点开始缩小，同时淡入。 */
+  const exitToSelect = useCallback(() => {
+    const point = lastPoint.current
+    window.clearTimeout(diveTimer.current)
+    if (!point) {
+      setResult(null)
+      setRun(null)
+      setScreen('select')
+      return
+    }
+    rampVeil(.5, 300)
+    diveTimer.current = window.setTimeout(() => {
+      setVeil(.5)
+      setResult(null)
+      setRun(null)
+      setScreen('select')
+      setArriving(point)
+      requestAnimationFrame(() => rampVeil(0, 780, () => setVeil(0)))
+      diveTimer.current = window.setTimeout(() => setArriving(null), 840)
+    }, 360)
+  }, [])
+
+  const closeLevelList = useCallback(() => {
+    play('back')
+    setDevMode(false)
   }, [])
 
   const backToStart = useCallback(() => {
     play('back')
-    fade.run(FADE_LABELS.back, () => {
-      setResult(null)
-      setRun(null)
+    if (screen === 'select') {
+      setDetailLevel(null)
+      setCmdOpen(false)
       setScreen('start')
-    })
-  }, [fade])
+      return
+    }
+    exitToSelect()
+  }, [exitToSelect, screen])
 
-  // ESC：关命令条 / 关设置 / 关关于 / 关详情 / 选关回主菜单
+  // ESC：关命令条 / 关设置 / 关关于 / 关详情 / 关编辑列表 / 选关回主菜单
   // 局内的 ESC 已交给 GameScreen 的暂停弹窗（T5 A2），这里不再抢
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape' || e.defaultPrevented) return
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.order-travel-stop')) return
       // 就地改名时 Esc 只取消输入，不许顺手退出选关页
       const t = e.target as HTMLElement | null
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return
@@ -227,6 +271,7 @@ export default function App() {
         : settingsOpen ? closeSettings
         : aboutOpen ? closeAbout
         : detailLevel ? closeDetail
+        : screen === 'select' && devMode ? closeLevelList
         : screen === 'select' ? backToStart
         : null
       if (!close) return
@@ -236,35 +281,94 @@ export default function App() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [settingsOpen, aboutOpen, detailLevel, screen, cmdOpen, closeCommandBar, closeSettings, closeAbout, closeDetail, backToStart])
+  }, [settingsOpen, aboutOpen, detailLevel, screen, cmdOpen, closeCommandBar, closeSettings, closeAbout, closeDetail, devMode, closeLevelList, backToStart])
 
-  const canContinue = Boolean(save.lastLevel && findLevel(save.lastLevel))
+  const campaign = useMemo(() => campaignFront(SECTORS, save.records), [levelsRev, save.records])
+  const canPlay = useCallback((id: string) => Boolean(findLevel(id)) && (
+    campaign.unlocked.has(id) || canEditLevel(role, id)
+  ), [campaign, role])
+  const continueLevel = save.lastRun?.levelId ?? save.lastLevel
+  /**
+   * 暗幕用 rAF 直接写内联透明度：比 CSS transition 更可控，
+   * 也不会因为同一帧里塞进关卡渲染而被推迟。
+   */
+  const rampVeil = useCallback((to: number, ms: number, done?: () => void) => {
+    const el = veilRef.current
+    if (!el) { done?.(); return }
+    const from = Number(getComputedStyle(el).opacity || 0)
+    const start = performance.now()
+    const step = (now: number) => {
+      const k = Math.min(1, (now - start) / Math.max(1, ms))
+      el.style.opacity = String(from + (to - from) * k)
+      if (k < 1) requestAnimationFrame(step)
+      else done?.()
+    }
+    requestAnimationFrame(step)
+  }, [])
+
+  /** 图钉在屏幕上的“地图点”：旗面下沿（针尖），镜头就推到这里。 */
+  const pinPoint = useCallback((levelId: string) => {
+    const pin = document.querySelector<HTMLElement>(`.survey-pin[data-level="${CSS.escape(levelId)}"]`)
+    const box = pin?.getBoundingClientRect()
+    return box ? { x: box.x + box.width / 2, y: box.y + box.height } : null
+  }, [])
+  const canContinue = Boolean(continueLevel && canPlay(continueLevel))
 
   const openDetail = useCallback((levelId: string) => {
-    const level = findLevel(levelId)
-    if (!level) {
+    if (!canPlay(levelId)) {
       play('reject')
       return
     }
     play('uiOpen')
+    window.clearTimeout(diveTimer.current)
     setSelectedLevel(levelId)
     setRenameOnOpen(false)
     setDetailLevel(levelId)
+  }, [canPlay])
+
+  /** 进关：收简报 → 地图在原位放大并淡出、屏幕略暗 → 关卡界面淡入。 */
+  const commitRun = useCallback((levelId: string, difficulty: DifficultyId, edit: boolean) => {
+    play('confirm')
+    setDetailLevel(null)
+    setLaunch(null)
+    setResult(null)
+    setSave((prev) => markLastRun(prev, { levelId, difficulty }))
+    setRun({ levelId, difficulty, key: Date.now(), edit })
+    setScreen('game')
   }, [])
 
+  /**
+   * 进关：点开始 → 收简报 → 地图从图钉所指的位置放大并淡出、屏幕略暗 →
+   * 关卡界面淡入。减弱动态、或不在选关页时，只做一次短压暗。
+   */
   const startRun = useCallback(
     (levelId: string, difficulty: DifficultyId, edit = false) => {
-      if (edit && !canEditLevel(role, levelId)) return
-      fade.run(FADE_LABELS.enter, () => {
-        play('confirm')
-        setDetailLevel(null)
-        setResult(null)
-        setSave((prev) => markLastRun(prev, { levelId, difficulty }))
-        setRun({ levelId, difficulty, key: Date.now(), edit })
-        setScreen('game')
-      })
+      if (!canPlay(levelId) || (edit && !canEditLevel(role, levelId))) return
+      const commit = () => commitRun(levelId, difficulty, edit)
+      const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+      const point = reduce || screen !== 'select' ? null : pinPoint(levelId)
+      window.clearTimeout(diveTimer.current)
+      if (!point) {
+        rampVeil(.5, 140)
+        diveTimer.current = window.setTimeout(() => {
+          setVeil(.5)
+          commit()
+          requestAnimationFrame(() => rampVeil(0, 240, () => setVeil(0)))
+        }, 150)
+        return
+      }
+      lastPoint.current = point
+      setDetailLevel(null)
+      setLaunch(point)
+      rampVeil(.5, 300)
+      diveTimer.current = window.setTimeout(() => {
+        // 新挂载的暗幕从同一档开始散开，关卡界面同时淡入
+        setVeil(.5)
+        commit()
+        requestAnimationFrame(() => rampVeil(0, 320, () => setVeil(0)))
+      }, 620)
     },
-    [fade, role],
+    [canPlay, commitRun, pinPoint, role, screen],
   )
 
   const handleRunEnd = useCallback(
@@ -281,7 +385,15 @@ export default function App() {
       const practice = role === 'tester' && canEditLevel(role, state.cfg.level.id)
       const owned = availableUnlocks(save.rewards)
       const rewards = catalogRewards(clearRewardsFor(getRuntimeTunables(), state.cfg.level.id))
+      const levelId = state.cfg.level.id
+      const advances = won && campaign.frontier === levelId
+      const nextFrontier = advances ? campaignFront(SECTORS, {
+        ...save.records,
+        [levelId]: { ...emptyRecord(), wins: 1 },
+      }).frontier : null
       const applied = applyRun(save, {
+        difficulty: state.cfg.difficulty.id,
+        nextLevelId: nextFrontier,
         rewards: { towers: rewards.towers.filter(id => !owned.towers.has(id)), parts: rewards.parts.filter(id => !owned.parts.has(id)) },
         levelId: state.cfg.level.id,
         won,
@@ -311,7 +423,7 @@ export default function App() {
         ],
       })
     },
-    [role, save],
+    [campaign, role, save],
   )
 
   const retry = useCallback(() => {
@@ -319,13 +431,6 @@ export default function App() {
     setRun((r) => (r ? { ...r, key: r.key + 1 } : r))
   }, [])
 
-  const exitToSelect = useCallback(() => {
-    fade.run(FADE_LABELS.back, () => {
-      setResult(null)
-      setRun(null)
-      setScreen('select')
-    })
-  }, [fade])
 
   const openSettings = useCallback(() => {
     play('uiOpen')
@@ -338,11 +443,10 @@ export default function App() {
   }, [])
 
   const enterLevelSelect = useCallback(() => {
-    fade.run(FADE_LABELS.enter, () => {
-      play('uiOpen')
-      setScreen('select')
-    })
-  }, [fade])
+    setTraveling(true)
+    play('uiOpen')
+    setScreen('select')
+  }, [])
 
   const changeDifficulty = useCallback((difficulty: DifficultyId) => {
     if (difficulty === detailDifficulty) return
@@ -365,7 +469,7 @@ export default function App() {
       setResult(null)
     } catch {
       play('reject')
-      window.alert('重置存档失败')
+      notifyOptical('重置存档失败')
     }
   }, [])
 
@@ -384,7 +488,7 @@ export default function App() {
       play('confirm')
     } catch {
       play('reject')
-      window.alert('导出失败')
+      notifyOptical('导出失败')
     }
   }, [save])
 
@@ -396,7 +500,7 @@ export default function App() {
         const parsed = parseText(text)
         if (!parsed) {
           play('reject')
-          window.alert('存档解析失败：这不像是存序无终的存档')
+          notifyOptical('存档解析失败：这不像是存序无终的存档')
           return
         }
         setSave(parsed)
@@ -405,7 +509,7 @@ export default function App() {
       })
       .catch(() => {
         play('reject')
-        window.alert('读取文件失败')
+        notifyOptical('读取文件失败')
       })
   }, [])
 
@@ -476,25 +580,32 @@ export default function App() {
         name: sector.name,
         title: sector.title,
         locked: sector.locked,
-        levels: sector.levels.map<LevelEntryView>((level, index) => {
+        levels: sector.levels.map<LevelEntryView>((level) => {
           const record = save.records[level.id]
           return {
             id: level.id,
             code: level.code,
             name: level.name,
-            // 未锁定扇区的第一关始终可进：防止坏存档/手改存档把唯一入口锁死；
-            // 开发者新增的关卡本身就要能玩（即使它所在扇区还没开放），一并放行。
-            unlocked:
-              isAddedLevel(level.id) ||
-              (!sector.locked && (save.unlockedLevels.includes(level.id) || index === 0)),
+            unlocked: campaign.unlocked.has(level.id),
+            clearRank: clearRank(record?.bestClearDifficulty),
             phi: record?.phi ?? false,
             cleared: (record?.wins ?? 0) > 0,
             bestIntegrity: record?.bestIntegrity ?? null,
           }
         }),
       })),
-    [save.records, save.unlockedLevels, levelsRev],
+    [save.records, campaign, levelsRev],
   )
+
+  // 首页把第一扇区的波面在后台画好（被首页盖住看不见）：点进选关只动相机，
+  // 不会在点击那一刻才去采样地形、建浮雕，避免过场开头卡半秒。
+  useEffect(() => {
+    if (surveyCamera.sector) return
+    const first = sectors[0]
+    if (!first) return
+    surveyCamera.sector = first
+    setWarmField(true)
+  }, [sectors, surveyCamera])
 
   // T11β：属性覆盖层一动就重算下面的视图，图鉴不再显示旧数值
   const tuneRev = useSyncExternalStore(subscribeTunables, getTunablesRev, getTunablesRev)
@@ -568,7 +679,8 @@ export default function App() {
 
   if (screen === 'game' && run) {
     return (
-      <>
+      <FlightDeck scene="game">
+        <div className="scene-veil" ref={veilRef} style={{ opacity: veil }} aria-hidden="true" />
         {/* T10.1：调参覆盖在进对局前读盘 → createGame / makeConfig 直接拿到 */}
         <TunablesProvider levelId={run.levelId}>
           <GameScreen
@@ -588,17 +700,23 @@ export default function App() {
         </TunablesProvider>
         {settingsModal}
         {aboutModal}
-      </>
+      </FlightDeck>
     )
   }
 
-  if (screen === 'select') {
-    return (
-      <>
-        <LevelSelect
+  return (
+    <FlightDeck scene={screen === 'select' ? 'select' : 'start'} surveyCamera={surveyCamera} listOpen={screen === 'select' && devMode} traveling={traveling} launch={launch} arriving={arriving} warm={warmField}>
+      <div className="scene-veil" ref={veilRef} style={{ opacity: veil }} aria-hidden="true" />
+      {(screen === 'start' || traveling) && <OrderField traveling={traveling} onArrival={arrive}/>}
+      {traveling && <div className="order-travel-stop" data-transition="passage" aria-hidden="true"/>}
+      {screen === 'select' ? <>
+        {devMode ? <LevelSelect
           version={VERSION}
-          sectors={sectors}
-          onBack={backToStart}
+          sectors={sectors.map(sector => ({
+            ...sector,
+            levels: sector.levels.map(level => ({ ...level, unlocked: canPlay(level.id) })),
+          }))}
+          onBack={closeLevelList}
           onOpenLevel={openDetail}
           onSettings={openSettings}
           devMode={devMode}
@@ -606,8 +724,56 @@ export default function App() {
           devActions={devActions}
           selectedLevel={selectedLevel}
           onSelectLevel={setSelectedLevel}
+        /> : null}
+        <SectorSurvey
+          hidden={devMode}
+          camera={surveyCamera}
+          sectors={sectors}
+          frontier={campaign.frontier}
+          selectedLevel={selectedLevel}
+          onSelectLevel={setSelectedLevel}
+          onOpenLevel={openDetail}
+          canPlay={canPlay}
+          blocked={traveling || devMode || !!detailLevel || cmdOpen || settingsOpen || aboutOpen}
+          canManage={canManageLevels}
+          onCommand={() => setCmdOpen(true)}
+          onBack={backToStart}
+          onSettings={openSettings}
         />
-        {detailView && detailLevel ? (
+        {/* T11β-c：选关 / 详情页共用的命令条；只有 `1` 一条命令 */}
+        <ShellCommandBar
+          open={cmdOpen}
+          onClose={closeCommandBar}
+          onToggleDev={canManageLevels ? () => {
+            setDetailLevel(null)
+            setDevMode(on => !on)
+          } : undefined}
+        />
+      </> : null}
+      {(screen === 'start' || traveling) && (
+        <StartScreen
+          version={VERSION}
+          canContinue={canContinue}
+          blocked={traveling || settingsOpen || aboutOpen}
+          onContinue={() => {
+            const last = save.lastRun
+            if (last && canPlay(last.levelId)) {
+              startRun(last.levelId, last.difficulty)
+              return
+            }
+            if (save.lastLevel && canPlay(save.lastLevel)) {
+              setScreen('select')
+              openDetail(save.lastLevel)
+              return
+            }
+            enterLevelSelect()
+          }}
+          onLevelSelect={enterLevelSelect}
+          onSettings={openSettings}
+          onAbout={openAbout}
+        />
+      )}
+      {detailView && detailLevel && canPlay(detailLevel) ? (
           <LevelDetail
             key={detailLevel}
             view={detailView}
@@ -619,44 +785,8 @@ export default function App() {
             onRename={devMode && canEditLevel(role, detailLevel) ? (name) => devActions.renameLevel(detailLevel, name) : undefined}
           />
         ) : null}
-        {settingsModal}
-        {aboutModal}
-        {/* T11β-c：选关 / 详情页共用的命令条；只有 `1` 一条命令 */}
-        <ShellCommandBar
-          open={cmdOpen}
-          onClose={closeCommandBar}
-          onToggleDev={role === 'developer' || role === 'tester' ? () => setDevMode((on) => !on) : undefined}
-        />
-      </>
-    )
-  }
-
-  return (
-    <>
-      <StartScreen
-        version={VERSION}
-        canContinue={canContinue}
-        onContinue={() => {
-          const last = save.lastRun
-          if (last && findLevel(last.levelId)) {
-            startRun(last.levelId, last.difficulty)
-            return
-          }
-          if (save.lastLevel && findLevel(save.lastLevel)) {
-            fade.run(FADE_LABELS.enter, () => {
-              setScreen('select')
-              openDetail(save.lastLevel!)
-            })
-            return
-          }
-          enterLevelSelect()
-        }}
-        onLevelSelect={enterLevelSelect}
-        onSettings={openSettings}
-        onAbout={openAbout}
-      />
       {settingsModal}
       {aboutModal}
-    </>
+    </FlightDeck>
   )
 }

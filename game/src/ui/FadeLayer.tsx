@@ -13,7 +13,6 @@
  */
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
-import './fade.css'
 
 /** 淡入到全黑 */
 export const FADE_IN_MS = 220
@@ -26,7 +25,7 @@ export const FADE_MAX_MS = 1800
 
 /** 三种场景的文案；只有一个出处，别在界面里散写 */
 export const FADE_LABELS = {
-  /** 进门关 / 进选关 */
+  /** 进入对局 */
   enter: '编织中…',
   /** 进调试模式（图编） */
   editor: '展开棱境…',
@@ -84,7 +83,6 @@ export function FadeProvider({ children }: { children: ReactNode }) {
   useEffect(() => clearTimers, [clearTimers])
 
   const run = useCallback((label: string, action: () => void) => {
-    // 已经在过场里：别叠加，直接把动作做掉
     if (running.current) {
       action()
       return
@@ -100,8 +98,10 @@ export function FadeProvider({ children }: { children: ReactNode }) {
     setFade({ phase: 'in', label, id })
 
     const finish = (): void => {
-      setFade((f) => (f && f.id === id ? null : f))
-      if (seq.current === id) running.current = false
+      if (seq.current !== id) return
+      clearTimers()
+      setFade(null)
+      running.current = false
       restoreFocus()
     }
 
@@ -116,7 +116,7 @@ export function FadeProvider({ children }: { children: ReactNode }) {
     timers.current.push(window.setTimeout(finish, FADE_MIN_MS + FADE_OUT_MS))
     // 3) 兜底：1.8s 还没走完就强行显示
     timers.current.push(window.setTimeout(finish, FADE_MAX_MS))
-  }, [])
+  }, [clearTimers])
 
   const api = useMemo<FadeApi>(() => ({ run }), [run])
 
@@ -132,8 +132,12 @@ export function FadeProvider({ children }: { children: ReactNode }) {
           aria-live="polite"
           aria-label={fade.label}
         >
+          <div className="aperture-shutters" aria-hidden="true"><i/><i/><i/><i/></div>
           <div className="fade-center">
-            <span className="fade-diamond" aria-hidden="true" />
+            <svg className="transfer-prism" viewBox="0 0 128 34" fill="none" aria-hidden="true">
+              <path d="M0 17h30l20-7h27l21 7h30M30 17l20 7h27l21-7" stroke="currentColor"/>
+              <path d="M42 25l7-21 7 4-7 21zM57 25l7-21 7 4-7 21zM72 25l7-21 7 4-7 21z" fill="currentColor" fillOpacity=".23" stroke="currentColor"/>
+            </svg>
             <span className="fade-label">{fade.label}</span>
             <span className="fade-track" aria-hidden="true">
               <i />

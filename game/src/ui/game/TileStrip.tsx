@@ -1,5 +1,4 @@
 import { BRUSHES, type BrushId } from '../../game/editor'
-import './tileStrip.css'
 
 /** 图编底部地块条的两段。数字键按**段内**序号算，不按内部笔刷 id 算。 */
 export type TileSectionId = 'map' | 'play'
@@ -242,7 +241,7 @@ const BRUSH_BY_ID = new Map(BRUSHES.map((b) => [b.id, b]))
 export function TileStrip({ brush, section, cursor, onPick, onSection }: Props) {
   const active = TILE_SECTIONS.find((s) => s.id === section) ?? TILE_SECTIONS[0]!
   return (
-    <div className="tile-strip">
+    <div className="tile-strip" aria-label="地块工具" role="region">
       {/* T11α-j：两段做成框上方的横页签，点一下换下方那一排地块 */}
       <div className="tile-tabs" role="tablist" aria-label="地块分组">
         {TILE_SECTIONS.map((sec) => (

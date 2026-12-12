@@ -352,6 +352,7 @@ export function verifyScheduleReadback(expected: ScheduleDef, actual: unknown): 
     const matches = expected
       ? isRecord(raw) && raw.text === expected.text && raw.tier === expected.tier && raw.subtitle === expected.subtitle
         && raw.durationSeconds === expected.durationSeconds && JSON.stringify(raw.notes) === JSON.stringify(expected.notes)
+        && raw.color === expected.color
       : raw === undefined
     if (!matches) {
       errors.push(`${label}入场标题不一致`)

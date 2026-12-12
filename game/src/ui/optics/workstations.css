@@ -1,0 +1,297 @@
+﻿/* Floating tools. The opacity slider controls the glass, never its text. */
+.spawn-panel,
+.tune-panel {
+  background:
+    var(--beam) top left / 100% 2px no-repeat,
+    linear-gradient(
+      110deg,
+      rgb(31 56 65 / var(--panel-alpha, 0.95)),
+      rgb(10 23 32 / var(--panel-alpha, 0.94))
+    );
+}
+.g-energy-pop,
+.g-cmd-sug,
+.tip-bubble,
+.g-toast,
+.game-paused {
+  background: var(--instrument);
+  border-inline-start: 2px solid var(--trace);
+  color: var(--silver);
+  box-shadow: 0 7px 22px #03080ba6;
+}
+.g-popup-section + .g-popup-section,
+.tune-field + .tune-field,
+.bal-row + .bal-row,
+.spawn-sec + .spawn-sec,
+.spawn-settings,
+.g-editor-row + .g-editor-row {
+  border-top: 1px solid var(--hair);
+}
+.g-editor {
+  --ticks: repeating-linear-gradient(
+    90deg,
+    transparent 0 31px,
+    #a4d3dd0d 31px 32px
+  );
+}
+.spawn-head,
+.g-cmd-head,
+.ore-art-head,
+.tune-crumbs {
+  background: var(--ticks), linear-gradient(90deg, #44636e65, transparent);
+  border-bottom: 1px solid var(--hair);
+}
+.spawn-head::before {
+  content: '';
+  width: 9px;
+  height: 13px;
+  flex: none;
+  background: repeating-linear-gradient(
+    0deg,
+    var(--trace) 0 1px,
+    transparent 1px 4px
+  );
+}
+.spawn-tabs,
+.spawn-subtabs,
+.tune-nav {
+  background: #06121a44;
+}
+.spawn-title,
+.g-cmd-title,
+.ore-art-title {
+  color: var(--phosphor);
+  font-weight: 650;
+}
+.spawn-save.is-ok,
+.g-editor-ok,
+.spawn-modified,
+.bal-row.is-changed,
+.tune-field.is-changed,
+.tune-card.is-changed {
+  color: var(--phosphor);
+}
+.spawn-save.is-bad,
+.spawn-err,
+.spawn-warn,
+.g-editor-errors,
+.g-cmd-line.is-err,
+.g-is-danger {
+  color: var(--danger-soft);
+}
+.spawn-panel.is-snap,
+.g-panel-chip.is-drag {
+  outline: 2px dashed var(--phosphor);
+}
+.spawn-wchip,
+.spawn-group,
+.spawn-batch,
+.bal-head {
+  background: linear-gradient(90deg, #40616b40, transparent);
+}
+.spawn-wchip.is-on,
+.spawn-group.is-on,
+.tune-card.is-changed {
+  box-shadow: inset 2px 0 var(--trace);
+}
+.spawn-sec,
+.g-editor-row,
+.g-stat {
+  color: var(--silver);
+}
+.g-stat dt,
+.spawn-hint,
+.g-editor-hint,
+.tune-default,
+.bal-note,
+.g-unit,
+.g-cmd-mouse {
+  color: var(--legend);
+}
+.tile-item {
+  color: var(--silver);
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  background: transparent;
+}
+.tile-item.is-on,
+.tower-item.is-on,
+.cx-panel .cx-apply-button {
+  background: var(--ticks), linear-gradient(90deg, #3b6570b0, transparent);
+  box-shadow: inset 2px 0 var(--phosphor);
+}
+.flight-deck button:disabled {
+  opacity: 0.48;
+}
+/* Pause and end screens group the actions under the primary readout. */
+.g-pause-panel {
+  width: min(440px, 92vw);
+}
+.g-pause-head,
+.g-result-top {
+  justify-content: space-between;
+}
+.g-pause-head .g-dialog-title {
+  margin: 0;
+  font-size: 19px;
+}
+.g-pause-body {
+  padding: clamp(14px, 3vh, 30px);
+}
+.g-pause-actions {
+  gap: 5px;
+}
+.g-pause-btn {
+  min-height: 43px;
+  text-align: left;
+  padding-inline: 16px;
+}
+.g-pause-hint {
+  margin: 16px 0 0;
+  color: var(--legend);
+}
+.g-result-stats {
+  gap: 12px;
+  padding-block: 14px;
+  border-block: 1px solid var(--hair);
+}
+.g-result[data-state='lose'] .g-result-heading h2 {
+  color: #efc0c9;
+}
+.g-result-stat dd {
+  color: var(--phosphor);
+  font: 600 18px var(--mono);
+}
+/* Assembly instruments: drawing surface, header and component inspector. */
+.lo4-head {
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: clamp(10px, 2vw, 32px);
+}
+.lo4-title,
+.lo4-status {
+  position: static;
+  transform: none;
+}
+.lo4-title {
+  order: -1;
+  color: var(--silver);
+}
+.lo4-title::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 12px;
+  border: 1px solid var(--phosphor);
+  box-shadow:
+    3px -3px 0 -1px #142c36,
+    3px -3px 0 var(--trace);
+}
+.lo4-status {
+  color: var(--legend);
+  font-family: var(--mono);
+}
+.lo4-canvas {
+  top: 48px;
+  background: radial-gradient(circle, #a6d9dc3b 1px, transparent 1.4px) center /
+    28px 28px;
+}
+.lo4-list {
+  top: 48px;
+  background:
+    var(--beam) top / 100% 1px no-repeat,
+    linear-gradient(115deg, #203741f5, #0b1720f5 65%);
+}
+.lo4-list :is(h2, h3),
+.cx-apply-head strong {
+  letter-spacing: 0.07em;
+}
+.cx-apply-head {
+  padding: 18px clamp(14px, 3vw, 30px);
+}
+.cx-template-choice {
+  padding-inline-end: 10px;
+  border-inline-end: 1px solid var(--hair);
+}
+.cx-template-choice select {
+  border-inline-start: 0;
+  background: #0c1a22aa;
+}
+.cx-template-choice option:checked {
+  background: #305360;
+  color: var(--phosphor);
+}
+.cx-tree-graphic {
+  background:
+    radial-gradient(circle, #86d0d52e 1px, transparent 1px) center/18px 18px,
+    radial-gradient(ellipse at 50% 40%, #203b46, #0a1720);
+}
+.cx-tree-graphic rect {
+  fill: #11252e;
+}
+.cx-plan-error {
+  color: var(--danger-soft);
+}
+@media (max-width: 620px) {
+  .cx-template-choice {
+    border: 0;
+    padding: 0;
+  }
+}
+@media (max-width: 720px) {
+  .lo4-list {
+    width: min(43vw, 340px);
+  }
+  .lo4-canvas {
+    right: min(43vw, 340px);
+  }
+  .lo4-status {
+    letter-spacing: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-deck *,
+  .flight-deck *::before,
+  .flight-deck *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+.lo4-canvas::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.048;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='grain'%3E%3CfeTurbulence baseFrequency='.74' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h150v150H0z'/%3E%3C/svg%3E");
+}
+.lo4-head::after {
+  background: repeating-linear-gradient(
+    90deg,
+    var(--trace) 0 1px,
+    transparent 1px 9px
+  );
+  height: 3px;
+  opacity: 0.46;
+}
+.cx-win,
+.cx-drag-ghost {
+  background: var(--instrument);
+  border-inline-start: 1px solid var(--trace);
+  box-shadow: 0 12px 40px #02070c99;
+}
+.cx-win-head {
+  background: var(--ticks);
+  border-bottom: 1px solid var(--hair);
+}
+.cx-win-resize {
+  background: repeating-linear-gradient(
+    135deg,
+    transparent 0 4px,
+    var(--trace) 4px 5px
+  );
+}

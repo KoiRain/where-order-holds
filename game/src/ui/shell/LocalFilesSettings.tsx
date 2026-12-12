@@ -1,4 +1,5 @@
 ﻿import { useRef, useState, useSyncExternalStore } from 'react'
+import { confirmOptical } from '../optics/opticalNotice'
 import { TEST_BUILD } from '../../buildFlags'
 import { authoredPartsText, partExampleText, saveAuthoredParts, validateAuthoredParts } from '../../save/authoredParts'
 import { exportPortableFiles, exportTesterWork, flushFiles, getRole, getStorageStatus, importPortableFiles, subscribeStorageStatus, switchRole, type Role } from '../../save/fileStorage'
@@ -70,10 +71,10 @@ export function LocalFilesSettings({ inGame }: { inGame?: boolean }) {
       {role === 'developer' && <>
         <button className="sh-btn sh-btn-ghost" type="button" disabled={busy} onClick={() => download('存序无终-迁移.json', exportPortableFiles())}>导出迁移包</button>
         <button className="sh-btn sh-btn-ghost" type="button" disabled={busy} onClick={() => file.current?.click()}>导入迁移包</button>
-        <input ref={file} className="sh-file-input" type="file" accept="application/json" onChange={event => {
+        <input ref={file} className="sh-file-input" type="file" accept="application/json" onChange={async event => {
           const selected = event.currentTarget.files?.[0]
           event.currentTarget.value = ''
-          if (selected && window.confirm('导入会覆盖迁移包包含的同名条目，并重新打开游戏。继续？')) {
+          if (selected && await confirmOptical('导入会覆盖迁移包包含的同名条目，并重新打开游戏。继续？')) {
             void perform(async () => {
               if (!(await importPortableFiles(await selected.text(), validateAuthoredParts))) throw new Error('迁移包无效或写入失败。')
               return true

@@ -1,5 +1,5 @@
+import './tool-optics.css'
 import { useEffect, useRef, useState } from 'react'
-import './test.css'
 
 interface Props {
   energy: number
@@ -28,12 +28,13 @@ export function EnergyEditor({ energy, onApply, onClose }: Props) {
   }
 
   return (
-    <div className="g-energy-pop" role="dialog" aria-label="修改序流">
+    <div data-tool="energy" className="g-energy-pop" role="dialog" aria-label="修改序流">
+      <header className="tool-caption">序流校准 <small>当前 {Math.floor(energy)}</small></header>
       <div className="g-energy-row">
         <span className="g-energy-label">序流</span>
         <input
           ref={inputRef}
-          className="g-energy-input"
+          className="g-energy-input" aria-label="序流目标值"
           type="number"
           value={value}
           onChange={(e) => setValue(e.target.value)}

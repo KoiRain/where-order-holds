@@ -9,7 +9,7 @@ import type { UpgradesData } from '../src/core/types'
 const cfg = makeConfig('0-1', 'balanced')
 const data = cfg.upgrades as UpgradesData & { slots: { id: string; accept: string[] }[]; parts: Part94[] }
 const read = (p: string): string => readFileSync(p, 'utf8') as string
-const css = read('src/ui/game/loadoutPanel.css')
+const css = read('src/ui/optics/layout/wiring.css')
 const panel = read('src/ui/game/LoadoutPanel.tsx')
 
 function deep(): Record<string, string> {
@@ -152,13 +152,14 @@ describe('T9.4.2 A13 / A14', () => {
 
 describe('T9.5 A16 视觉不归零', () => {
   it('噪点 / 呼吸 / 星点 / 标签 / 4★ / 单次脉冲 / 材质 / 连线都在', () => {
-    expect(css).toMatch(/feTurbulence/)
+    expect(read('src/ui/optics/workstations.css')).toMatch(/feTurbulence/)
     expect(css).toMatch(/@keyframes lo4-breathe/)
     expect(css).toMatch(/@keyframes lo4-twinkle/)
     expect(css).toMatch(/@keyframes lo4-label-twinkle/)
     expect(css).toMatch(/@keyframes lo4-star4/)
     expect(css).toMatch(/@keyframes lo4-pulse\s*\{/)
-    expect(css).toMatch(/repeating-linear-gradient/)
+    expect(read('src/ui/optics/workstations.css')).toMatch(/repeating-linear-gradient/)
     expect(css).toMatch(/stroke-dashoffset|dasharray/)
   })
 })
+

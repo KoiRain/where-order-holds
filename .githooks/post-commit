@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+if [ "${CUNXU_PUBLIC_RELEASE:-}" = "1" ]; then
+  exit 0
+fi
+repo_root=$(git rev-parse --show-toplevel)
+if command -v node >/dev/null 2>&1; then
+  node "$repo_root/game/scripts/publish-on-minor.mjs"
+elif [ -n "${USERPROFILE:-}" ] && [ -x "$USERPROFILE/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe" ]; then
+  "$USERPROFILE/.dsh/dsh-runtimes/dsh-primary-runtime/dependencies/node/bin/node.exe" "$repo_root/game/scripts/publish-on-minor.mjs"
+else
+  echo "[Auto publish] Node.js was not found on PATH; install Node.js or add it to PATH." >&2
+  exit 1
+fi

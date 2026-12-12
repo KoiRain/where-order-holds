@@ -1,6 +1,7 @@
 import { projectStorage } from './fileStorage'
 import { VERSION } from '../data'
-import type { StockState } from '../core/types'
+import type { DifficultyId, StockState } from '../core/types'
+import { clearRank, parseClearDifficulty } from './campaign'
 import { DEFAULT_SETTINGS, LEGACY_SAVE_KEY, SAVE_KEY, emptyRecord, emptySave } from './types'
 import type { ClearRewards, LevelRecord, RunSetup, SaveData, Settings } from './types'
 
@@ -122,6 +123,7 @@ function normalize(raw: unknown): SaveData | null {
       data.records[k] = {
         plays: Number(r.plays) || 0,
         wins: Number(r.wins) || 0,
+        bestClearDifficulty: parseClearDifficulty(r.bestClearDifficulty),
         phi: r.phi === true,
         bestTime: typeof r.bestTime === 'number' ? r.bestTime : null,
         bestIntegrity: typeof r.bestIntegrity === 'number' ? r.bestIntegrity : null,
@@ -152,7 +154,8 @@ export interface RunOutcome {
   time: number
   integrity: number
   spawnedTypes: string[]
-  /** 本局出现的下一关（当前只有 0-1，留位） */
+  difficulty?: DifficultyId
+  /** 通关后推进到的下一关 */
   nextLevelId?: string | null
   rewards?: ClearRewards
 }
@@ -190,6 +193,9 @@ export function applyRun(prev: SaveData, outcome: RunOutcome): ApplyResult {
 
   if (outcome.won) {
     record.wins = old.wins + 1
+    if (clearRank(outcome.difficulty) > clearRank(old.bestClearDifficulty)) {
+      record.bestClearDifficulty = outcome.difficulty
+    }
     if (outcome.phi && !old.phi) {
       record.phi = true
       newRecord = true

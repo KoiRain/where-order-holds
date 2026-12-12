@@ -1,3 +1,4 @@
+import './tool-optics.css'
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { decodeTemplate, encodeTemplate, occupiedSlots, templateIdAt, type PortableTemplate, type TemplateFormat, type TemplateSnapshot } from '../../core/portableTemplate'
 import { PART_RESOURCES, RESOURCE_LABELS, addCost6, partCost6, zeroPartCost, type PartCost } from '../../core/partStock6'
@@ -6,7 +7,6 @@ import { starOf, type PartTable } from '../../core/part6'
 import type { Template6 } from '../../core/types'
 import { loadTemplateLibrary, mergeTemplates, updateTemplateLibrary, type LibraryTemplate } from '../../save/portableTemplates'
 import { layout6 } from './layout6'
-import './portableTemplate.css'
 
 interface Props {
   table: PartTable
@@ -221,7 +221,7 @@ export function PortableTemplatePanel({table,current,old,preview,apply,fill,cont
     else list.current?.focus()
     return ()=>el.close()
   },[saving])
-  return <dialog ref={dialog} className="cx-apply-dialog cx-panel" data-cx-library aria-label="套用模板"
+  return <dialog ref={dialog} className="cx-apply-dialog cx-panel" data-cx-library data-tool="library" aria-label="套用模板"
     onCancel={e=>{e.preventDefault();onClose()}}
     onKeyDown={e=>{
       e.stopPropagation()
@@ -249,7 +249,7 @@ export function PortableTemplatePanel({table,current,old,preview,apply,fill,cont
         list.current?.options[next]?.scrollIntoView({ block: 'nearest' })
       }
     }}>
-        <header className="cx-apply-head"><strong>套用模板</strong><button type="button" aria-label="关闭" onClick={onClose}>×</button></header>
+        <header className="cx-apply-head"><strong>套用模板</strong><small className="tool-library-count">本机库 · {entries.length} 条</small><button type="button" aria-label="关闭" onClick={onClose}>×</button></header>
         <div className="cx-scroll"><div className="cx-picker"><label className="cx-template-choice">选择模板 <select ref={list} size={Math.min(8,Math.max(2,entries.length))} aria-label="选择模板" value={selectedEntry?.id ?? ''} onChange={e=>changeSelection(e.target.value)}>
           {!entries.length && <option value="">暂无模板</option>}
           {entries.map(e=><option value={e.id} key={e.id}>{e.snapshot.name} · {e.format}</option>)}
@@ -285,7 +285,7 @@ export function PortableTemplatePanel({table,current,old,preview,apply,fill,cont
       <div className="cx-actions">
         <button disabled={busy} onClick={()=>void share([selectedEntry],false)}>复制模板码</button>
         <button onClick={()=>{downloadJSON([selectedEntry],true);setStatus('已生成 JSON，请到下载列表确认')}}>单条 JSON</button>
-        <button onClick={()=>setRemove('one')}>删除这条</button>
+        <button data-destructive onClick={()=>setRemove('one')}>删除这条</button>
       </div>
       <details><summary>改名</summary><form className="cx-actions" onSubmit={e=>{
         e.preventDefault()
@@ -305,11 +305,11 @@ export function PortableTemplatePanel({table,current,old,preview,apply,fill,cont
       <div className="cx-actions"><button disabled={!fill.steps.length} onClick={()=>control(fill.paused?'resume':'pause')}>{fill.paused?'继续补齐':'暂停补齐'}</button><button onClick={()=>control('cancel')}>取消计划</button></div>
     </section> : null}
     <textarea className="lo4-input" rows={3} aria-label="粘贴模板码" value={paste} onChange={e=>{setPaste(e.target.value);setImports(null)}}/>
-    <div className="cx-actions"><button disabled={busy} onClick={()=>void read()}>预览导入</button><button disabled={busy || !entries.length} onClick={()=>void share(entries,true)}>复制整库文本</button><button disabled={!entries.length} onClick={()=>{downloadJSON(entries,false);setStatus('已生成 JSON，请到下载列表确认')}}>整库 JSON</button><button disabled={!entries.length} onClick={()=>setRemove('all')}>清空模板库</button></div>
+    <div className="cx-actions"><button disabled={busy} onClick={()=>void read()}>预览导入</button><button disabled={busy || !entries.length} onClick={()=>void share(entries,true)}>复制整库文本</button><button disabled={!entries.length} onClick={()=>{downloadJSON(entries,false);setStatus('已生成 JSON，请到下载列表确认')}}>整库 JSON</button><button disabled={!entries.length} data-destructive onClick={()=>setRemove('all')}>清空模板库</button></div>
     {imports ? <section className="cx-preview">{imports.map((e,i)=><div key={i}><TemplateTreeGraphic entry={e} table={table}/><TreePreview entry={e} table={table}/></div>)}
       <div className="cx-actions"><button disabled={busy} onClick={()=>void action(()=>{add(imports);setImports(null);setPaste('')})}>确认导入</button><button onClick={()=>{setImports(null);setStatus('已取消导入')}}>取消导入</button></div>
     </section> : null}
-    {remove ? <section className="cx-preview"><p>{remove === 'all' ? '清空本机模板库？不会改动关卡进度。' : `删除「${selectedEntry?.snapshot.name ?? ''}」？`}</p><div className="cx-actions"><button onClick={()=>void action(()=>{setEntries(updateTemplateLibrary(list=>remove==='all'?[]:list.filter(e=>e.id!==selectedEntry?.id)));setStatus('已从本机库移除');changeSelection('')})}>确认删除</button><button onClick={()=>setRemove(null)}>保留</button></div></section> : null}
+    {remove ? <section className="cx-preview" data-tool-alert><p>{remove === 'all' ? '清空本机模板库？不会改动关卡进度。' : `删除「${selectedEntry?.snapshot.name ?? ''}」？`}</p><div className="cx-actions"><button data-destructive onClick={()=>void action(()=>{setEntries(updateTemplateLibrary(list=>remove==='all'?[]:list.filter(e=>e.id!==selectedEntry?.id)));setStatus('已从本机库移除');changeSelection('')})}>确认删除</button><button onClick={()=>setRemove(null)}>保留</button></div></section> : null}
     {output ? <textarea className="lo4-input" rows={3} aria-label="导出的模板码" readOnly value={output} onFocus={e=>e.currentTarget.select()}/> : null}
     </details></div>
     <footer className="cx-apply-actions"><span role="status">{status || 'W / S 或 ↑ / ↓ 选择 · 空格切换批量 · Enter 套用 · Esc 返回'}</span>

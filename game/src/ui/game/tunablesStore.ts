@@ -19,6 +19,18 @@ export const TUNE_PANEL_PREFS_KEY = 'cunxu.tunables.prefs.v1'
 
 const storage = projectStorage
 
+/** 读到的可能是 JSON 文本，也可能是「被再编码一次的 JSON 文本」；两层都剥掉 */
+export function parseTunablesText(raw: string | null | undefined): unknown {
+  if (!raw) return null
+  let value: unknown = JSON.parse(raw)
+  for (let depth = 0; depth < 3 && typeof value === 'string'; depth += 1) {
+    const head = value.trim()[0]
+    if (head !== '{' && head !== '[') break
+    value = JSON.parse(value)
+  }
+  return value
+}
+
 /** 读盘并**立刻**装进 core 的运行时内存；返回归一化后的数据 */
 export function loadTunables(): TunablesData {
   const store = storage()
@@ -28,7 +40,7 @@ export function loadTunables(): TunablesData {
   }
   try {
     const raw = store.getItem(TUNABLES_KEY)
-    const data = raw ? normalizeTunables(JSON.parse(raw)) : emptyTunables()
+    const data = raw ? normalizeTunables(parseTunablesText(raw)) : emptyTunables()
     setRuntimeTunables(data)
     return data
   } catch {

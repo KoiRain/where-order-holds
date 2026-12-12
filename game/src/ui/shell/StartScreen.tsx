@@ -1,99 +1,34 @@
+import { useEffect, useRef } from 'react'
 import type { StartScreenProps } from '../contracts'
-import './shell.css'
+import { OrderKey } from './OrderKey'
+import './order-field.css'
 
-export function StartScreen(props: StartScreenProps) {
-  const { version, canContinue, onContinue, onLevelSelect, onSettings, onAbout } = props
-
-  return (
-    <div className="sh-start">
-      <main className="sh-start-main">
-        <section className="sh-lead" aria-labelledby="sh-start-title">
-          <p className="sh-kicker">{props.version} · 训练场</p>
-
-          <h1 className="sh-title" id="sh-start-title">
-            存序无终
-          </h1>
-
-          <div className="sh-title-rule" aria-hidden="true">
-            <i className="sh-rule-line" />
-            <i className="sh-rule-diamond" />
-            <i className="sh-rule-ticks" />
-          </div>
-
-          <blockquote className="sh-thesis">
-            <span>秩序，不是把混沌关在门外。</span>
-            <span className="sh-thesis-em">秩序，是给混沌一个位置。</span>
-          </blockquote>
-        </section>
-
-        <nav className="sh-menu" aria-label="主菜单">
-          <div className="sh-menu-head">
-            <span>入口</span>
-            <i aria-hidden="true" />
-          </div>
-
-          <button
-            type="button"
-            className="sh-menu-btn"
-            onClick={onContinue}
-            disabled={!canContinue}
-            aria-describedby={canContinue ? undefined : 'sh-continue-hint'}
-          >
-            <span className="sh-menu-idx" aria-hidden="true">
-              01
-            </span>
-            <span className="sh-menu-label">继续游戏</span>
-            <span className="sh-menu-arrow" aria-hidden="true">
-              →
-            </span>
-          </button>
-
-          {canContinue ? null : (
-            <p className="sh-menu-hint" id="sh-continue-hint">
-              暂无进度
-            </p>
-          )}
-
-          <button type="button" className="sh-menu-btn" onClick={onLevelSelect}>
-            <span className="sh-menu-idx" aria-hidden="true">
-              02
-            </span>
-            <span className="sh-menu-label">关卡选择</span>
-            <span className="sh-menu-arrow" aria-hidden="true">
-              →
-            </span>
-          </button>
-
-          <button type="button" className="sh-menu-btn" onClick={onSettings}>
-            <span className="sh-menu-idx" aria-hidden="true">
-              03
-            </span>
-            <span className="sh-menu-label">设置</span>
-            <span className="sh-menu-arrow" aria-hidden="true">
-              →
-            </span>
-          </button>
-
-          <button type="button" className="sh-menu-btn" onClick={onAbout}>
-            <span className="sh-menu-idx" aria-hidden="true">
-              04
-            </span>
-            <span className="sh-menu-label">关于</span>
-            <span className="sh-menu-arrow" aria-hidden="true">
-              →
-            </span>
-          </button>
-        </nav>
-      </main>
-
-      <footer className="sh-start-foot">
-        <span className="sh-version">{version} · 未公开测试版</span>
-        <span className="sh-scale" aria-hidden="true">
-          <span>序</span>
-          <i className="sh-scale-line" />
-          <span className="sh-scale-ent">熵</span>
-        </span>
-      </footer>
-    </div>
-  )
+export function StartScreen({ version, blocked, canContinue, onContinue, onLevelSelect, onSettings, onAbout }: StartScreenProps) {
+  const station = useRef<HTMLElement>(null)
+  const atlasKey = canContinue ? 2 : 1
+  useEffect(() => {
+    if (!station.current) return
+    station.current.inert = blocked
+    if (blocked) return
+    function jump(e: KeyboardEvent) {
+      if (e.defaultPrevented || e.repeat || e.isComposing || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || !/^[1-4]$/.test(e.key)) return
+      if (document.querySelector('[role="dialog"], dialog[open], .g-cmd, [data-transition]')) return
+      const control = station.current?.querySelector<HTMLButtonElement>(`button[data-key="${e.key}"]`)
+      if (control) { e.preventDefault(); control.click() }
+    }
+    window.addEventListener('keydown', jump)
+    return () => window.removeEventListener('keydown', jump)
+  }, [blocked])
+  return <main className="order-home oc-shell" ref={station} aria-label="主菜单">
+    <header className="order-mast"><span><i aria-hidden="true"/>守潮观测台</span><small>{version}</small></header>
+    <section className="order-menu">
+      <small lang="en">WHERE ORDER HOLDS</small><h1>存序无终</h1>
+      <nav aria-label="主菜单操作">
+        {canContinue && <OrderKey label="继续游戏" shortcut={1} variant="resume" onClick={onContinue}/>}
+        <OrderKey label="选择关卡" shortcut={atlasKey} variant="atlas" onClick={onLevelSelect}/>
+        <div className="order-secondary"><OrderKey label="设置" shortcut={atlasKey+1} variant="settings" onClick={onSettings}/><OrderKey label="关于" shortcut={atlasKey+2} variant="about" onClick={onAbout}/></div>
+      </nav>
+    </section>
+    <footer className="order-register" aria-hidden="true"><i/>序列同步<span/><b>φ</b></footer>
+  </main>
 }

@@ -1,3 +1,4 @@
+import './tool-optics.css'
 import { useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import {
@@ -9,7 +10,6 @@ import {
   paintOreArtBlocks,
   type OreArtThickness,
 } from '../../game/editor'
-import './oreArtPanel.css'
 
 interface Props {
   /** 格子下标（存档键） */
@@ -142,7 +142,7 @@ export function OreArtPanel({
   return (
     <div
       className="ore-art-panel"
-      data-role="ore-art-panel"
+      data-role="ore-art-panel" data-tool="ore"
       data-cell={cell}
       style={{ left: pos.x, top: pos.y }}
       onPointerDown={(e) => e.stopPropagation()}
@@ -176,6 +176,7 @@ export function OreArtPanel({
         </button>
       </div>
 
+      <div className="tool-caption">纹样底片 <small>{ORE_ART_GRID} × {ORE_ART_GRID} · 着墨 {shown.length}</small></div>
       <svg
         ref={svgRef}
         className="ore-art-grid"
@@ -212,7 +213,7 @@ export function OreArtPanel({
       </svg>
 
       <div className="ore-art-actions">
-        <button type="button" onClick={onClear} title="删掉这一格所有手绘块，回到程序生成的样子">
+        <button type="button" data-destructive onClick={onClear} title="删掉这一格所有手绘块，回到程序生成的样子">
           清空
         </button>
         <button type="button" onClick={onRandom} title="随手塞一段碎条，当个起手">

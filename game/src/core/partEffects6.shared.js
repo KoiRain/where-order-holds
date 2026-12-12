@@ -3,6 +3,7 @@
 const {partBehaviorKey} = globalThis[Symbol.for('cunxu.partRules6')]
 
 const MECH6_BY_NAME = {
+  '属性晶核-低能': { slow: { pct: 0.2, time: 0.8 }, haste: { mul: 1.08 } },
   穿透: { pierce: { count: 2 } },
   连发: { burst: { n: 4 } },
   // 54 号 V9：多发是「同时出 2+ 发、扇面 8°」，不是连发的时间序列

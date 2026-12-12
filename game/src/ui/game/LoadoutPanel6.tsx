@@ -17,10 +17,6 @@ import { requiredPartLevel } from '../../core/partRules6.mjs'
 import { VIEW_H, VIEW_W, layout6 } from './layout6'
 import { Thumb } from './TowerStrip'
 import { play, playEquip } from '../../audio/sfx'
-import './loadoutPanel.css'
-import './loadout6.css'
-import './loadout-slot-response.css'
-import './loadout-candidates.css'
 
 interface Props {
   asm: Assemble
@@ -623,8 +619,9 @@ export function LoadoutPanel6({
   return (
     <div className="lo4-layer" onPointerDown={(e) => e.stopPropagation()}>
       <i className="lo4-stars" aria-hidden />
-      <div className={`lo4-panel${closing ? ' is-closing' : ''}${tabSlot ? ' is-list' : ''}`} role="dialog" aria-modal="true">
+      <div className={`lo4-panel${closing ? ' is-closing' : ''}${tabSlot ? ' is-list' : ''}`} role="dialog" aria-modal="true" aria-label="配件装配台">
         <header className="lo4-head">
+          <small className="bo-code">ASSEMBLY / 分线台</small>
           <span className="lo4-status">
             Lv{level} · 已装 {installedParts.length} 件
             {full.missing.length > 0 ? ` · 缺${full.missing.join('/')}` : ''}
@@ -635,6 +632,7 @@ export function LoadoutPanel6({
             ) : null}
           </span>
           <span className="lo4-title">{towerType === 'ore' ? '资源塔' : '弹射塔'} · 生长</span>
+          <button type="button" className="bo-return" onClick={close}>返回战场</button>
         </header>
 
         <style>{`
@@ -723,7 +721,7 @@ export function LoadoutPanel6({
               }}
               aria-label="模板"
             >
-              <Thumb name="弹射塔" poor={false} />
+              <Thumb name={towerType === 'ore' ? '资源塔' : '弹射塔'} kind={towerType} poor={false} />
             </button>
 
             {layout.nodes.map((n) => {

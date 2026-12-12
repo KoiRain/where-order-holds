@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react'
+import './tool-optics.css'
+import { useState } from 'react'
 import { TOWERS } from '../../data'
 import { PARTS6 } from '../../data/parts6'
 import { CLEAR_REWARDS_KEY, clearRewardsFor } from '../../game/clearRewards'
@@ -10,7 +11,6 @@ import { maxLevelOf } from '../../core/upgrades'
 import { UPGRADES } from '../../data'
 import type { BalanceConfig, BalanceGlobals } from '../../core/types'
 import { useTunables } from './TunablesContext'
-import './spawnPanel.css'
 
 export interface BalanceGlobalDefaults {
   enemyHpMul: number
@@ -22,8 +22,6 @@ export interface BalancePanelProps {
   globalDefaults: BalanceGlobalDefaults
   onPatchGlobals(patch: Partial<BalanceGlobals>): void
 
-  onExport(): void
-  onImport(file: File): void
 }
 
 /**
@@ -34,7 +32,6 @@ export interface BalancePanelProps {
 export function BalancePanel(props: BalancePanelProps) {
   const { config, globalDefaults } = props
   const [sub, setSub] = useState<'level' | 'globals' | 'rewards'>('level')
-  const fileRef = useRef<HTMLInputElement>(null)
   const g = config.globals ?? {}
   const tune = useTunables()
   const [rewardError, setRewardError] = useState(false)
@@ -62,7 +59,8 @@ export function BalancePanel(props: BalancePanelProps) {
   }
 
   return (
-    <section className="spawn-sec">
+    <section className="spawn-sec" data-tool="balance">
+      <header className="tool-caption">平衡参数 <small>{tune.levelId}</small></header>
       <p className="spawn-hint" data-role="attribute-location">敌种、塔和序锚请在「游戏属性控制器 → 属性」里改。</p>
       <div className="spawn-tabs spawn-tabs-sub">
         <button
@@ -138,26 +136,7 @@ export function BalancePanel(props: BalancePanelProps) {
         </>
       )}
 
-      <div className="spawn-row bal-foot">
-
-        <button type="button" className="spawn-btn" onClick={props.onExport} title="把当前覆盖层导出成 JSON">
-          导出 JSON
-        </button>
-        <button type="button" className="spawn-btn" onClick={() => fileRef.current?.click()} title="导入之前导出的属性 JSON">
-          导入 JSON
-        </button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept="application/json"
-          hidden
-          onChange={(e) => {
-            const f = e.target.files?.[0]
-            if (f) props.onImport(f)
-            e.target.value = ''
-          }}
-        />
-      </div>
+      <p className="spawn-hint">改动实时保存 · 整图导入导出在图编顶部</p>
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { FilterMark } from './OpticalFigures'
 import { useEffect, useRef, useState } from 'react'
 import type { ChangeEvent, MouseEvent } from 'react'
 import type { SettingsProps } from '../contracts'
@@ -6,9 +7,9 @@ import { getRole } from '../../save/fileStorage'
 import { canEditSave } from '../../save/permissions'
 import { BGM_FILES } from '../../audio/audio-files'
 import { play } from '../../audio/sfx'
-import './shell.css'
 // N11：设置与暂停/结算共用 .g-dialog-* 骨架（game.css 里定义）
-import '../game/game.css'
+
+const channels = [ ['显示辅助','FIELD'], ['声音','AUDIO'], ['节奏','CLOCK'], ['本地文件','LOCAL I/O'], ['存档','ARCHIVE'] ] as const
 
 const SPEEDS = [1, 2, 3] as const
 const FPS_LIMITS = [30, 60, 90, 120, 144, 0] as const
@@ -59,6 +60,7 @@ export function SettingsModal(props: SettingsProps) {
     onMainMenu,
   } = props
 
+  const [section, setSection] = useState('显示辅助')
   const [confirmingReset, setConfirmingReset] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
   const cardRef = useRef<HTMLDivElement>(null)
@@ -83,9 +85,9 @@ export function SettingsModal(props: SettingsProps) {
   }
 
   return (
-    <div className="sh-modal-layer" onClick={handleBackdrop}>
+    <div className="sh-modal-layer oc-layer" onClick={handleBackdrop}>
       <div
-        className="sh-modal sh-settings g-dialog-panel"
+        className="sh-modal sh-settings g-dialog-panel oc-shell oc-settings"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sh-settings-title"
@@ -93,15 +95,14 @@ export function SettingsModal(props: SettingsProps) {
         ref={cardRef}
       >
         <header className="sh-modal-head">
-          <div className="g-dialog-head">
-            <h2 id="sh-settings-title" className="g-dialog-title">设置</h2>
-            <p className="sh-kicker g-dialog-kicker">存序无终 · 系统</p>
-          </div>
-          <p className="sh-modal-sub">这里的开关只改变你看见的东西，规则本身不动。</p>
+          <div><p className="sh-kicker">FILTER BANK　/　系统校准</p><h2 id="sh-settings-title">设置</h2></div>
+          <FilterMark channel={channels.findIndex(([name]) => name === section)}/>
         </header>
-
+        <nav className="register-index" aria-label="设置分类">
+          {channels.map(([name,code],i) => <button type="button" key={name} aria-current={section===name?'page':undefined} onClick={() => {setSection(name);setConfirmingReset(false)}}><small aria-hidden="true">{String(i+1).padStart(2,'0')} / {code}</small>{name}</button>)}
+        </nav>
         <div className="sh-modal-body g-dialog-body">
-          <section className="sh-section">
+          <section className="sh-section" hidden={section!=='显示辅助'}>
             <h3 className="sh-section-label">显示辅助</h3>
             <div className="sh-rows">
               <SwitchRow
@@ -119,7 +120,7 @@ export function SettingsModal(props: SettingsProps) {
             </div>
           </section>
 
-          <section className="sh-section">
+          <section className="sh-section" hidden={section!=='声音'}>
             <h3 className="sh-section-label">声音</h3>
             <div className="sh-rows">
               <SwitchRow
@@ -181,7 +182,7 @@ export function SettingsModal(props: SettingsProps) {
             </div>
           </section>
 
-          <section className="sh-section">
+          <section className="sh-section" hidden={section!=='节奏'}>
             <h3 className="sh-section-label">节奏</h3>
             <div className="sh-rows">
               <div className="sh-row">
@@ -227,8 +228,8 @@ export function SettingsModal(props: SettingsProps) {
             </div>
           </section>
 
-          <LocalFilesSettings inGame={inGame} />
-          <section className="sh-section">
+          <div hidden={section!=='本地文件'}><LocalFilesSettings inGame={inGame} /></div>
+          <section className="sh-section" hidden={section!=='存档'}>
             <h3 className="sh-section-label">存档</h3>
             <div className="sh-rows">
               <div className="sh-row">

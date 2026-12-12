@@ -1,0 +1,38 @@
+/* Only the inner sheet moves; the button remains the hit and focus target. */
+button.order-key[data-key] {
+  --ox: 0; --oy: 0; --ink: #7fe6ff; --depth: 0px; --scale: 1;
+  position: relative; isolation: isolate; display: grid; align-items: stretch;
+  box-sizing: border-box; min-height: 44px; min-width: 0; padding: 5px 7px;
+  background: transparent; border: 0; box-shadow: none; transform: none; clip-path: none;
+  color: #dce7e9; font: inherit; text-align: start; cursor: pointer; touch-action: manipulation;
+}
+button.order-key[data-key]:hover { outline: none }
+button.order-key[data-key]:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px }
+.order-key .order-key-face {
+  position: relative; isolation: isolate; display: flex; align-items: center; gap: .7em;
+  padding: .36em .8em; pointer-events: none; letter-spacing: .09em;
+  background: linear-gradient(104deg,#30474c94,#18252c70 63%,#26313945);
+  clip-path: polygon(0 4px,18% 4px,calc(18% + 4px) 0,100% 0,100% calc(100% - 5px),80% calc(100% - 5px),calc(80% - 5px) 100%,0 100%);
+  transform: perspective(420px) translate(calc(var(--ox)*3px),calc(var(--oy)*2px + var(--depth))) rotateX(calc(var(--oy)*-9deg)) rotateY(calc(var(--ox)*4deg)) scale(var(--scale));
+  transition: transform 170ms ease-out, background-color 220ms;
+}
+.order-key-face sup { color: var(--ink); font: italic .65em Georgia,serif; align-self: center; margin-top: -.65em }
+.order-key-face::before,.order-key-face::after,.order-key::before,.order-key::after { content: ''; pointer-events: none; position: absolute }
+.order-key-face::before { z-index: -1; inset: 0; opacity: .38;
+  background: radial-gradient(ellipse 36% 120% at calc(50% + var(--ox)*44%) calc(50% + var(--oy)*42%),#7fe6ff75,transparent), linear-gradient(90deg,transparent,#7fe6ff8a,transparent) top/100% 1px no-repeat;
+  transition: opacity 210ms }
+.order-key-face::after { bottom: 0; left: calc(24% + var(--ox)*20%); width: 29%; height: 1px; background: var(--ink); opacity: .44; transition: left 130ms, opacity 260ms }
+.order-key::before { left: 1px; top: calc(50% - var(--oy)*18%); width: 3px; height: 1px; background: #c2415e }
+.order-key::after { right: 1px; top: calc(50% + var(--oy)*30%); height: 5px; width: 2px; background: var(--ink); opacity: calc(.68 + var(--ox)*.28); transition: top 115ms, height 190ms, opacity 160ms }
+.order-key[data-variant='atlas'] .order-key-face { font-weight: 650; background-color: #47748045; border-inline-start: 2px solid var(--ink) }
+.order-key[data-variant='resume'] .order-key-face { border-inline-start: 1px solid #7fe6ff78 }
+.order-key:is(:hover,:focus-visible) .order-key-face::before { opacity: .85 }
+.order-key[data-phase='held'] .order-key-face { --depth: 2px; --scale: .967; background-color: #7fe6ff28; transition-duration: 65ms, 260ms }
+.order-key[data-phase='held']::after { height: 11px }
+.order-key[data-phase='release'] .order-key-face::after { animation: order-key-return 345ms ease-out }
+.order-key[data-phase='cancel']::after { background: #c2415e }
+@keyframes order-key-return { from { opacity: 1; height: 2px; width: 44% } to { opacity: .44; height: 1px; width: 29% } }
+@media (prefers-reduced-motion: reduce) {
+  .order-key .order-key-face,.order-key .order-key-face::before,.order-key .order-key-face::after,button.order-key::after { transform: none; animation: none; transition: none }
+  .order-key[data-phase='release'] .order-key-face::after { animation: none; opacity: .9 }
+}

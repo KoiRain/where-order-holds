@@ -1,5 +1,4 @@
 import type { ToastProps } from '../contracts'
-import './game.css'
 
 export function Toast({ message }: ToastProps) {
   if (message === null) return null
@@ -12,7 +11,7 @@ export function Toast({ message }: ToastProps) {
 
   return (
     <div className="g-toast" role="status" aria-live="polite" aria-atomic="true" title={trimmed}>
-      {text}
+      <i className="bo-toast-mark" aria-hidden="true" />{text}
     </div>
   )
 }

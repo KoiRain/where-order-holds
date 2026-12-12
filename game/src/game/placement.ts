@@ -7,13 +7,8 @@ import { composeTower, tuneTowerStats } from '../core/parts'
 import { applyParts } from '../core/upgrades'
 import type { GameState, TowerDef } from '../core/types'
 
-/** 放置态：正在放哪座塔（null = 没在放置） */
-export interface PlacementState {
-  towerId: string | null
-}
-
 export type PlaceAttempt =
-  /** 放下了（保持放置态，可连放） */
+  /** 放下了（由界面立即退出放置态） */
   | { kind: 'placed' }
   /** 点到已有塔：打开信息窗，不叠加不拆除 */
   | { kind: 'tower'; x: number; y: number }
@@ -45,18 +40,11 @@ export function towerRange(state: GameState, def: TowerDef): number {
   return applyParts(tuneTowerStats(base, def.id), 1, newTowerLoadout(state, 1), state.cfg.upgrades).range
 }
 
-/** 按数字键：选塔进放置态；再按同一座 = 取消放置 */
-export function pressTowerKey(state: PlacementState, towers: TowerDef[], key: string): PlacementState {
-  const def = towerForHotkey(towers, key)
-  if (!def) return state
-  return { towerId: state.towerId === def.id ? null : def.id }
-}
-
 /**
  * 放置态下点一格。
  *
  * - 已有塔 → 交给界面开信息窗（不叠加、不拆除）
- * - 可建 → 立刻放下、扣序流，**保持放置态**（连放）
+ * - 可建 → 立刻放下、扣序流，由界面立即退出放置态
  * - 不可建 → toast 原因；**保持放置态**（序流不够只是"钱不够"，
  *   不是"这个塔选错了"，不该把玩家的放置态踢掉 —— 改成用红色提示）
  */
@@ -81,16 +69,4 @@ export function tryPlaceTower(
     return { kind: 'blocked', reason: '这里立不了塔', exitPlacing: false }
   }
   return { kind: 'placed' }
-}
-
-/**
- * 放下之后还要不要再退出放置态。
- *
- * 恒为 false：序流不够也留在放置态里（钱在涨，随时能接着放），
- * 钱不够这件事用红色表达，而不是把玩家的选择踢掉。
- */
-export function shouldExitAfterPlace(state: GameState, def: TowerDef): boolean {
-  void state
-  void def
-  return false
 }

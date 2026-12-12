@@ -5,7 +5,6 @@ import { partsForSlotDef } from '../../core/tree94'
 import { Thumb } from './TowerStrip'
 import { CANVAS_H, CANVAS_W, VIEW_MID_X, VIEW_MID_Y, radialLayout } from './radialLayout'
 import { play } from '../../audio/sfx'
-import './loadoutPanel.css'
 
 interface Props {
   tower: Tower
@@ -367,12 +366,14 @@ export function LoadoutPanel({
   return (
     <div className="lo4-layer" onPointerDown={(e) => e.stopPropagation()}>
       <i className="lo4-stars" aria-hidden />
-      <div className={`lo4-panel${closing ? ' is-closing' : ''}${tab ? ' is-list' : ''}`} role="dialog" aria-modal="true">
+      <div className={`lo4-panel${closing ? ' is-closing' : ''}${tab ? ' is-list' : ''}`} role="dialog" aria-modal="true" aria-label="配件装配台">
         <header className="lo4-head">
+          <small className="bo-code">ASSEMBLY / 分线台</small>
           <span className="lo4-status">
             序流 {Math.floor(energy)} · 已装 {equippedCount(tower.loadout)} · Lv{level}
           </span>
           <span className="lo4-title">弹射塔 · 生长</span>
+          <button type="button" className="bo-return" onClick={close}>返回战场</button>
         </header>
 
         <div

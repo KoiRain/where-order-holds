@@ -1,0 +1,272 @@
+﻿/* Rail, counters and controls are rigid; tide colours still come from the schedule. */
+.game-root {background:repeating-linear-gradient(135deg,#141918 0 4px,#171c1b 4px 5px)}
+.game-root .game-hud {height:auto;min-height:0;max-height:none;padding:0}
+.g-hud:has(.g-hud-stock) {position:relative;grid-template-columns:minmax(0,1fr) auto auto max-content;gap:clamp(8px,1.3vw,24px);padding:11px 20px 10px;border:0;border-bottom:3px double #a3b6a8;min-height:52px;color:var(--silver);background:linear-gradient(90deg,#353c38 0%,#202723 42%,#161d1b 100%)}
+.g-hud::before,.g-hud::after{content:'';position:absolute;pointer-events:none;top:7px;bottom:7px;width:3px;background:repeating-linear-gradient(0deg,#c8d6c6 0 1px,transparent 1px 5px)}
+.g-hud::before{left:5px}.g-hud::after{right:5px}
+.g-hud .g-hud-wave {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  align-items: start;
+}
+.g-hud-wave-count {
+  font: 650 clamp(13px, 1.1vw, 18px) / 1.2 var(--mono);
+  letter-spacing: 0.02em;
+  color: var(--silver);
+}
+.g-hud .g-hud-remaining {
+  padding: 0;
+  border: 0;
+  gap: 3px;
+  align-items: center;
+  color: var(--legend);
+  font-size: 11px;
+}
+.g-hud .g-hud-remaining::before { content: none; }
+.g-hud .g-hud-remaining[data-contact="live"] { color: var(--danger-soft); }
+.g-combat-signals { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; }
+.g-anchor-signal { display: inline-flex; align-items: center; gap: 4px; color: var(--order); font-size: 11px; }
+.g-anchor-signal svg { width: 16px; height: 16px; flex: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .g-anchor-signal[data-hit] svg { animation: g-anchor-contact 220ms ease-out; }
+  @keyframes g-anchor-contact { from { color: var(--danger-soft); } to { color: var(--order); } }
+}
+.g-hud-remaining[data-contact="live"] .g-contact-glyph { fill: currentColor; }
+.g-contact-glyph {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+.g-hud .g-hud-remaining b {
+  color: inherit;
+  text-align: left;
+}
+.g-hud-energy,
+.g-hud-stock,
+.g-hud-tide,
+.g-hud-actions {
+  border-left: 1px solid var(--hair);
+}
+.g-hud-tide {
+  max-width: 620px;
+}
+.g-hud-tide-track {
+  height: 5px;
+  background: #1a3039;
+}
+.g-hud-day,
+.g-hud-phase {
+  font-size: 12px;
+  color: var(--silver);
+}
+.g-hud-actions {
+  padding-left: 12px;
+}
+.g-hud-stock-value,
+.g-hud-energy-value {
+  font-family: var(--mono);
+  color: var(--phosphor);
+  text-shadow: 0 0 12px #80dde22e;
+}
+.game-board {
+  border-color: var(--hair);
+  box-shadow: 0 7px 38px #0005;
+}
+.g-hud-btn,
+.g-popup-template,
+.g-popup-upgrade,
+.g-editor-done {
+  padding: 6px 12px;
+}
+.game-stage > .g-hud-deploy {
+  opacity: 1;
+  background-color: #152f39;
+  border-left-color: var(--trace);
+}
+.tower-strip,
+.tile-strip {
+  background: linear-gradient(90deg, #1d353eaa, #0f1d26dd);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--trace);
+}
+.tower-key {
+  align-self: flex-start;
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+  color: var(--phosphor);
+  font: 11px var(--mono);
+}
+.tower-name {
+  font-size: 13px;
+  font-weight: 650;
+}
+.tower-cost {
+  color: var(--legend);
+}
+.tower-item.is-poor {
+  color: var(--danger-soft);
+}
+.g-pause,
+.g-result {
+  backdrop-filter: blur(6px);
+  background: #040b1173;
+}
+.g-dialog-panel,
+.sh-modal,
+.g-popup,
+.spawn-panel,
+.g-cmd {
+  border-bottom: 1px solid var(--hair);
+}
+.g-dialog-title,
+.g-result-heading h2 {
+  color: var(--silver);
+  letter-spacing: 0.06em;
+}
+.g-dialog-kicker,
+.g-result-stat dt,
+.g-popup-label {
+  color: var(--legend);
+}
+.g-dialog-body,
+.g-dialog-actions,
+.g-popup-actions,
+.spawn-tabs-top,
+.spawn-tabs-sub {
+  background: transparent;
+}
+.g-dialog-actions,
+.spawn-sec,
+.g-cmd-box {
+  border-color: var(--hair);
+}
+.g-popup,
+.g-cmd,
+.spawn-panel,
+.g-editor {
+  color: var(--silver);
+}
+.spawn-sec,
+.spawn-tabs-top,
+.g-editor-row,
+.tune-card {
+  background: linear-gradient(90deg, #23414b5e, transparent);
+}
+.spawn-panel :is(button.is-on, [aria-selected='true']),
+.g-cmd-sug-item.is-on,
+.g-brush.is-on,
+.tune-field.is-sel {
+  background: var(--ticks), linear-gradient(90deg, #38616be8, transparent);
+  border-left: 2px solid var(--phosphor);
+  color: white;
+}
+.g-editor-hint,
+.spawn-hint,
+.tune-card-sub {
+  color: var(--legend);
+}
+.lo4-panel {
+  background:
+    radial-gradient(ellipse at 37% 45%, #294e578c, transparent 54%),
+    linear-gradient(115deg, #102029e8, #071017ed 67%, #14242de8);
+  backdrop-filter: blur(9px);
+  box-shadow: none;
+}
+.lo4-panel::before {
+  inset: 5px;
+  border: 0;
+  border-top: 1px solid var(--hair);
+}
+.lo4-panel::after {
+  content: none;
+}
+.lo4-head,
+.lo4-list {
+  background:
+    var(--beam) top/100% 1px no-repeat,
+    var(--ticks),
+    linear-gradient(100deg, #1e363fef, #0c1920ed);
+  border: 0;
+}
+.lo4-list {
+  border-left: 1px solid var(--hair);
+}
+.lo4-title {
+  font-size: 15px;
+  letter-spacing: 0.12em;
+}
+.lo4-slot.is-filled {
+  background-color: #182a32;
+}
+.lo4-item {
+  background-color: #12242c;
+}
+.lo4-canvas {
+  background: radial-gradient(circle, #a6d9dc29 1px, transparent 1px)
+    center/30px 30px;
+}
+.cx-apply-dialog[open] {
+  background:
+    var(--beam) top/100% 2px no-repeat,
+    var(--instrument);
+  border: 0;
+  border-left: 1px solid var(--trace);
+  box-shadow: 0 20px 70px #0008;
+}
+.cx-apply-dialog::backdrop {
+  background: #07101973;
+  backdrop-filter: blur(5px);
+}
+.cx-apply-dialog :is(header, footer) {
+  background: var(--ticks);
+  border-color: var(--hair);
+}
+.cx-tree-graphic {
+  background:
+    radial-gradient(circle, #86d0d52e 1px, transparent 1px) center/18px 18px,
+    #0b1922;
+}
+.cx-tree-graphic text {
+  fill: var(--silver);
+}
+@media (max-width: 1100px) {
+  .g-hud:has(.g-hud-stock) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 6px 12px;
+  }
+  .g-hud .g-hud-wave {
+    display: flex;
+    align-items: center;
+  }
+  .g-hud .g-hud-actions {
+    justify-self: end;
+  }
+  .g-hud .g-hud-tide {
+    max-width: none;
+  }
+}
+@media (max-width: 560px) {
+  .g-hud:has(.g-hud-stock) {
+    padding: 8px;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .game-root .game-hud {
+    padding: 3px;
+  }
+  .g-hud .g-hud-wave {
+    display: grid;
+  }
+  .g-hud .g-hud-actions {
+    grid-column: 1/-1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lo4-panel,
+  .lo4-panel.is-closing {
+    animation: none;
+  }
+}

@@ -1,10 +1,33 @@
 import { normalizeScheduleTitle } from '../core/schedule'
 import { tidePhaseIndexAt } from '../core/sim'
-import type { GameState, ScheduleTitle } from '../core/types'
+import { phaseColor } from '../core/tide'
+import type { GameState, ScheduleTitle, TideDef } from '../core/types'
 
 export interface ScheduleTitleCue extends ScheduleTitle {
   scope: 'day' | 'tide'
   caption: string
+  themeColor: string
+}
+
+const defaultTitleColor = { day: '#aef4ff', tide: '#d8929e' }
+
+export function resolveScheduleTitleColor(scope: ScheduleTitleCue['scope'], color?: string, tideColor?: string): string {
+  return color ?? tideColor ?? defaultTitleColor[scope]
+}
+
+/** 开天时用起点处第一段有效潮，跳过 0 秒段。 */
+export function scheduleTitleTideColor(tide: TideDef | null, index = tidePhaseIndexAt(tide, 0)): string | undefined {
+  const phase = tide?.phases[index]
+  return phase ? phaseColor(phase, index) : undefined
+}
+
+export function makeScheduleTitleCue(
+  title: ScheduleTitle,
+  scope: ScheduleTitleCue['scope'],
+  caption: string,
+  tideColor: string | undefined,
+): ScheduleTitleCue {
+  return { ...title, scope, caption, themeColor: resolveScheduleTitleColor(scope, title.color, tideColor) }
 }
 
 const baseDuration = { brief: 2200, grand: 3000, epic: 3700 }
@@ -68,12 +91,13 @@ export function scheduleTitlesAt(
   const newDay = current.day !== previous?.day
   if (newDay) {
     const title = normalizeScheduleTitle(day.title)
-    if (title) cues.push({ ...title, scope: 'day', caption: `第 ${current.day} 天` })
+    if (title) cues.push(makeScheduleTitleCue(title, 'day', `第 ${current.day} 天`, scheduleTitleTideColor(state.tide)))
   }
   if (newDay || current.tide !== previous?.tide) {
     const tide = day.tides[current.tide]
     const title = normalizeScheduleTitle(tide?.title)
-    if (title) cues.push({ ...title, scope: 'tide', caption: tide?.name || `第 ${current.tide + 1} 潮` })
+    if (tide && title) cues.push(makeScheduleTitleCue(title, 'tide', tide.name || `第 ${current.tide + 1} 潮`,
+      scheduleTitleTideColor(state.tide, current.tide)))
   }
   return cues
 }

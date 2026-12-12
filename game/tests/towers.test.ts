@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { TOWERS, makeConfig } from '../src/data'
 import { TICK, createGame, placeTower, stepGame, towerAtCell } from '../src/core/sim'
-import { pressTowerKey, shouldExitAfterPlace, towerForHotkey, towerRange, tryPlaceTower } from '../src/game/placement'
+import { towerForHotkey, towerRange, tryPlaceTower } from '../src/game/placement'
 import { buildCheck } from '../src/core/sim'
 import type { GameState } from '../src/core/types'
 
@@ -45,14 +45,6 @@ describe('T5 B1：towers.json', () => {
 })
 
 describe('T5 B2：一键放置', () => {
-  it('按 1 进入放置态，再按 1 取消', () => {
-    const tower = towerForHotkey(TOWERS, '1')!
-    let state = pressTowerKey({ towerId: null }, TOWERS, '1')
-    expect(state.towerId).toBe(tower.id)
-    state = pressTowerKey(state, TOWERS, '1')
-    expect(state.towerId).toBeNull()
-  })
-
   it('放置成功：塔 +1，序流 -cost，位置对', () => {
     const s = fresh()
     s.towers.length = 0
@@ -63,10 +55,9 @@ describe('T5 B2：一键放置', () => {
     expect(s.towers).toHaveLength(1)
     expect(towerAtCell(s, x, y)).not.toBeNull()
     expect(s.energy).toBe(before - TOWERS[0].cost)
-    expect(shouldExitAfterPlace(s, TOWERS[0])).toBe(false)
   })
 
-  it('放置态可以连放两座', () => {
+  it('两次独立放置能建两座塔', () => {
     const s = fresh()
     s.towers.length = 0
     s.energy = TOWERS[0].cost * 3
@@ -98,14 +89,13 @@ describe('T5 B2：一键放置', () => {
     expect(s.towers).toHaveLength(before)
   })
 
-  it('放下之后序流不够也不退出放置态', () => {
+  it('序流刚好足够时仍能放置', () => {
     const s = fresh()
     s.towers.length = 0
     const { x, y } = buildableCell(s)
     s.energy = TOWERS[0].cost
     expect(tryPlaceTower(s, TOWERS[0], x, y).kind).toBe('placed')
-    // 放下后序流归零：仍然留在放置态里
-    expect(shouldExitAfterPlace(s, TOWERS[0])).toBe(false)
+    expect(s.energy).toBe(0)
   })
 
   it('点到已有塔：不叠加不拆除，交给信息窗', () => {

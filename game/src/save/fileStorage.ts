@@ -12,6 +12,7 @@ let bundledGame: Entries = {}
 let currentRole: Role = 'player'
 let proof = ''
 const sessionKey = 'cunxu.developer-session'
+const sessionRoleKey = 'cunxu.launcher-role-choice'
 let pending: Partial<Record<Scope, Entries>> = {}
 let inFlight: Promise<boolean> | undefined
 let status = ''
@@ -36,7 +37,15 @@ function decode(text: string): unknown {
 }
 function encode(key: string, value: unknown): string | null {
   if (value === undefined || value === null) return null
-  return key === roleKey ? String(value) : JSON.stringify(value)
+  if (key === roleKey) return String(value)
+  // 老存档里有些键的值本身就是 JSON 文本（T11.10 之前写进去的）。再 stringify 一次
+  // 会变成「"{...}"」，读的一方 JSON.parse 出来还是个字符串 ——
+  // 属性覆盖层就这样被当成空的，然后被 persist 删掉（cunxu.tunables.v1 = null）。
+  if (typeof value === 'string') {
+    const head = value.trim()[0]
+    if (head === '{' || head === '[') return value
+  }
+  return JSON.stringify(value)
 }
 function draftKey(key: string) { return `cunxu.tester:${key}` }
 
@@ -59,7 +68,19 @@ export async function initializeFiles() {
     event.returnValue = ''
   })
   const saved = projectStorage()?.getItem(roleKey) as Role | null
-  if (TEST_BUILD && saved && roles.includes(saved)) {
+  const launcher = new URLSearchParams(location.search).get('launcher')
+  if (TEST_BUILD && files && launcher && location.protocol === 'http:' && location.hostname === '127.0.0.1'
+    && !sessionStorage.getItem(sessionRoleKey)) {
+    const candidate: unknown = await fetch('./api/cunxu-local-developer', { headers: { 'X-Cunxu-Launcher': launcher } })
+      .then(async response => response.ok ? (await response.json()).proof : '')
+      .catch(() => '')
+    if (typeof candidate === 'string' && await validProof(candidate)) {
+      proof = candidate
+      currentRole = 'developer'
+      sessionStorage.setItem(sessionKey, proof)
+    }
+  }
+  if (!proof && TEST_BUILD && saved && roles.includes(saved)) {
     if (saved !== 'developer') currentRole = saved
     else {
       const candidate = sessionStorage.getItem(sessionKey) ?? ''
@@ -174,6 +195,7 @@ export async function switchRole(role: Role, password?: string): Promise<boolean
   if (!(await flushFiles())) return false
   proof = nextProof
   if (!proof) sessionStorage.removeItem(sessionKey)
+  sessionStorage.setItem(sessionRoleKey, role)
   currentRole = role
   return true
 }

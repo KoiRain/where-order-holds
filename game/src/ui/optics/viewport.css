@@ -1,0 +1,74 @@
+﻿* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+html,
+body {
+  background: #0a1118;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  color: var(--text);
+  font-family:
+    "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+.game-root {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+.game-hud {
+  flex: none;
+  position: relative;
+  z-index: 4;
+}
+.game-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 10px 118px 14px 12px;
+}
+.game-board {
+  position: relative;
+  background: var(--bg-deep);
+  border: 1px solid var(--hair);
+}
+.game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: crosshair;
+}
+.game-canvas:focus:not(:focus-visible) {
+  outline: none;
+}
+.game-paused {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  pointer-events: none;
+  padding: 5px 14px;
+  font-size: 11px;
+  letter-spacing: 0.3em;
+}
+@media (max-width: 760px) {
+  .game-stage {
+    padding: 6px 88px 6px 6px;
+  }
+}

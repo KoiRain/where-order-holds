@@ -1,0 +1,85 @@
+/* readouts — layout, input bounds and data-driven marks. */
+.g-hud-energy-value,
+.g-hud-stock-value {
+  flex: 0 0 auto;
+  inline-size: 4.2ch;
+  text-align: right;
+}
+
+.g-hud-resource-wide {
+  font-size: 0.8em;
+}
+.g-hud-energy { padding-inline: 18px; }
+.g-hud-stock { gap: 6px; padding-inline: 0 6px; }
+.g-hud-stock-item { gap: 3px; }
+.g-hud-stock-value { font-size: 16px; }
+
+@media (max-width: 900px) {
+  .g-hud-energy { padding-inline: 6px; }
+  .g-hud-stock { gap: 4px; padding-inline: 0; }
+  .g-hud-stock-item { gap: 2px; }
+  .g-hud-stock-value { font-size: 15px; }
+}
+
+@media (max-width: 860px) {
+  .g-hud-stock {
+    display: grid;
+    gap: 3px;
+  }
+}
+.game-root .game-hud {
+  height: auto;
+  max-height: none;
+}
+
+.g-hud:has(.g-hud-stock) {
+  grid-template-columns: minmax(0, 1fr) auto auto max-content;
+  height: auto;
+  max-height: none;
+}
+
+.g-hud .g-hud-left {
+  height: auto;
+  overflow: visible;
+}
+
+.g-hud .g-hud-wave { min-width: 0; flex-shrink: 1; }
+.g-hud .g-hud-wave-count { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.g-hud .g-hud-remaining { flex: none; }
+.g-hud .g-hud-tide { min-width: min-content; flex: 1 0 0; }
+.g-hud .g-hud-phase { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+
+@media (max-width: 1100px) {
+  .g-hud:has(.g-hud-stock) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    gap: 6px 12px;
+    padding-block: 6px;
+  }
+
+  .g-hud .g-hud-left { grid-column: 1 / -1; }
+  .g-hud .g-hud-tide { display: flex; max-width: none; }
+  .g-hud .g-hud-remaining { display: inline-flex; }
+  .g-hud .g-hud-phase { display: inline; }
+}
+
+@media (max-width: 560px) {
+  .g-hud:has(.g-hud-stock) { grid-template-columns: auto minmax(0, 1fr); }
+  .g-hud .g-hud-left { gap: 8px; }
+  .g-hud .g-hud-wave { gap: 8px; }
+  .g-hud .g-hud-tide, .g-hud .g-hud-remaining { padding-left: 8px; }
+  .g-hud .g-hud-actions { grid-column: 1 / -1; flex-wrap: wrap; }
+}
+.g-hud .g-hud-remaining b {
+  flex: none;
+  inline-size: 33px;
+  min-inline-size: 0;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+}
+
+.game-stage > .g-hud-deploy {
+  position: absolute; right: max(14px, env(safe-area-inset-right));
+  bottom: max(14px, env(safe-area-inset-bottom)); z-index: 5; min-height: 36px; opacity: .68;
+}
+.game-stage > .g-hud-deploy:is(:hover, :focus-visible) { opacity: 1; }

@@ -1,0 +1,27 @@
+/* One entry controls the entire cascade. Geometry and domain-specific marks
+   (tide intervals, slot rarity, terrain swatches) are below the optical surface. */
+@import './palette.css' layer(base);
+@import './viewport.css' layer(base);
+@import './layout/battle.css' layer(instruments);
+@import './layout/readouts.css' layer(instruments);
+@import './layout/tower-rack.css' layer(instruments);
+@import './layout/command.css' layer(instruments);
+@import './layout/terrain-rack.css' layer(instruments);
+@import './layout/help.css' layer(instruments);
+@import './layout/schedule.css' layer(instruments);
+@import './layout/inspector.css' layer(instruments);
+@import './layout/ore.css' layer(instruments);
+@import './layout/wiring.css' layer(instruments);
+@import './layout/sockets.css' layer(instruments);
+@import './layout/socket-response.css' layer(instruments);
+@import './layout/parts.css' layer(instruments);
+@import './layout/blueprint.css' layer(instruments);
+@import 'surface.css' layer(optics);
+@import '../shell/shell.css' layer(stations);
+@import 'combat.css' layer(stations);
+@import './workstations.css' layer(stations);
+@import '../game/scheduleTitle.css' layer(cues);
+@import './survey.css' layer(stations);
+@import '../fade.css' layer(cues);
+@import './operation.css' layer(operation);
+@import './contact.css';

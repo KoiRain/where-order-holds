@@ -4,6 +4,8 @@
 // 按 `level.code` 存，A 关的改动不会影响 B 关。
 // 波次的开始时间与每批数量/间隔/延迟/散布仍在「刷怪控制 → 波次」里改（同一套持久化）。
 
+import './tool-optics.css'
+import { confirmOptical } from '../optics/opticalNotice'
 import { useRef, useState } from 'react'
 import { ENEMIES, REGION, findLevel } from '../../data'
 import { applyLevelTunables, countTunables, economyStartEnergy } from '../../core/tunables'
@@ -45,7 +47,7 @@ export function LevelTunePanel() {
   const raw = findLevel(tune.levelId)
   if (!raw) {
     return (
-      <section className="spawn-sec">
+      <section className="spawn-sec" data-tool="level">
         <p className="spawn-warn">找不到关卡 {tune.levelId || '（未进入对局）'}，无法调参。</p>
       </section>
     )
@@ -237,7 +239,8 @@ export function LevelTunePanel() {
   )
 
   return (
-    <section className="spawn-sec">
+    <section className="spawn-sec" data-tool="level">
+      <header className="tool-caption">关卡校准 <small>{raw.code} · {raw.name}</small></header>
       <div className="tune-crumbs" aria-label="面包屑">
         <span className="tune-crumb-wrap">
           <button type="button" className="tune-crumb" onClick={() => { setSection('tide'); setField(null) }}>
@@ -285,9 +288,10 @@ export function LevelTunePanel() {
         <button
           type="button"
           className="spawn-btn"
+          data-destructive
           disabled={changedHere === 0}
-          onClick={() => {
-            if (!window.confirm(`把 ${raw.code} 的本关改动静默恢复默认？`)) return
+          onClick={async () => {
+            if (!(await confirmOptical(`把 ${raw.code} 的本关改动恢复默认？`))) return
             tune.clearLevel()
             setField(null)
             setMsg('本关已恢复默认')

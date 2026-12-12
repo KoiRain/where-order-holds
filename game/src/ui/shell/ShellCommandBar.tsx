@@ -28,12 +28,12 @@ export function ShellCommandBar({ open, onClose, onToggleDev }: Props) {
   }
 
   return (
-    <CommandBar
+    <div className="oc-shell oc-command"><CommandBar
       open
       intro="输入 /1 切换关卡编辑工具，Enter 执行，Tab 补全，Esc 关闭。"
       suggestions={suggestShell}
       onClose={onClose}
       onCommand={run}
-    />
+    /></div>
   )
 }

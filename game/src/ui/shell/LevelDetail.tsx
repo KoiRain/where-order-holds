@@ -1,9 +1,9 @@
+import { FilterMark } from './OpticalFigures'
 import { useEffect, useRef, useState } from 'react'
 import type { MouseEvent } from 'react'
 import { play } from '../../audio/sfx'
 import type { CodexEntryView, DifficultyDef, LevelDetailProps } from '../contracts'
 import { RenameInput } from './RenameInput'
-import './shell.css'
 
 /** T11β-b：开发者模式下，详情页也能给刚新建的关卡改名 */
 export interface LevelDetailDevProps extends LevelDetailProps {
@@ -188,17 +188,16 @@ export function LevelDetail(props: LevelDetailDevProps) {
   }
 
   return (
-    <div className="sh-modal-layer" onClick={handleBackdrop}>
+    <div className="sh-modal-layer dispatch-layer oc-layer" onClick={handleBackdrop}>
       <div
-        className="sh-modal sh-detail"
+        className="sh-modal sh-detail oc-shell oc-detail"
         role="dialog"
         aria-modal="true"
         aria-labelledby="sh-detail-title"
         tabIndex={-1}
         ref={cardRef}
       >
-        <header className="sh-detail-head">
-          <p className="sh-kicker">关卡详情</p>
+        <header className="sh-detail-head"><div className="oc-brief-band"><p className="sh-kicker">FIELD PLATE　/　关卡简报</p><FilterMark channel={1}/></div>
           <div className="sh-detail-title-row">
             <h2 className="sh-detail-title" id="sh-detail-title">
               {editingName && onRename ? (
@@ -239,6 +238,7 @@ export function LevelDetail(props: LevelDetailDevProps) {
         </header>
 
         <div className="sh-modal-body">
+          <div className="oc-brief-index">
           <section className="sh-section">
             <h3 className="sh-section-label">
               熵体图鉴
@@ -297,6 +297,7 @@ export function LevelDetail(props: LevelDetailDevProps) {
               </div>
             </div>
           </section>
+          </div>
         </div>
 
         <footer className="sh-modal-foot">

@@ -14,14 +14,14 @@ export const base = composeTower(cfg.parts).stats
 export const read = (p: string): string => readFileSync(p, 'utf8') as string
 
 export const CSS_FILES: [string, string][] = [
-  'src/ui/game/loadoutPanel.css',
-  'src/ui/game/game.css',
+  'src/ui/optics/layout/wiring.css',
+  'src/ui/optics/layout/battle.css',
   'src/ui/shell/shell.css',
-  'src/ui/game/spawnPanel.css',
-  'src/ui/game/towerStrip.css',
-  'src/ui/game/tileStrip.css',
-  'src/ui/game/test.css',
-  'src/styles.css',
+  'src/ui/optics/layout/schedule.css',
+  'src/ui/optics/layout/tower-rack.css',
+  'src/ui/optics/layout/terrain-rack.css',
+  'src/ui/optics/layout/command.css',
+  'src/ui/optics/palette.css',
 ].map((p) => [p, read(p)])
 
 export const ALL_STOCK = Object.fromEntries(data.parts.map((p) => [p.id, 9999]))

@@ -1,7 +1,7 @@
+import './tool-optics.css'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { play } from '../../audio/sfx'
 import { suggestCommands, type Suggest } from './commands'
-import './test.css'
 
 export interface CommandResult {
   text: string
@@ -206,7 +206,7 @@ export function CommandBar({
   }
 
   return (
-    <div className="g-cmd" role="dialog" aria-label="命令">
+    <div data-tool="console" className="g-cmd" role="dialog" aria-label="命令">
       <div className="g-cmd-head">
         <span className="g-cmd-title">命令</span>
         <span className="g-cmd-mouse">
@@ -217,7 +217,7 @@ export function CommandBar({
         </button>
       </div>
 
-      <div className="g-cmd-section">历史记录</div>
+      <div className="g-cmd-section">历史记录 <small>{entries.length}</small></div>
       <div className="g-cmd-log" role="log" aria-label="命令输出" ref={logRef}>
         {entries.map((e, i) => (
           <div key={i} className={`g-cmd-line is-${e.kind}`}>
@@ -227,7 +227,7 @@ export function CommandBar({
       </div>
 
       {/* 自动补全候选（仿 MC：↑↓ 选、Tab 填） */}
-      <div className="g-cmd-section is-suggestions">命令候选 · Tab 补全</div>
+      <div className="g-cmd-section is-suggestions">命令候选 <small>{sugs.length} · Tab 补全</small></div>
       <div className="g-cmd-sug" aria-label="命令候选">
         {!sugs.length && <div className="g-cmd-empty">无匹配候选</div>}
           {sugs.map((s, i) => (

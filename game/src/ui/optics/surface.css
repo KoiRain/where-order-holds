@@ -1,0 +1,189 @@
+﻿/* Machined housings share the same stock; cyan is reserved for live contacts. */
+:root {
+  --phosphor:#baf3df; --trace:#8fc8bb; --silver:#ebeee4; --legend:#b2bdb6;
+  --hair:#75877c66; --instrument:linear-gradient(112deg,#303735,#191e1e 48%,#232b29);
+  --ticks:repeating-linear-gradient(90deg,transparent 0 15px,#adc1b328 15px 16px);
+  --beam:linear-gradient(90deg,#d4e5d8 0 13%,#62766b 13% 14%,#37443e 14% 100%);
+  --scope:linear-gradient(90deg,#9fd6c628,transparent);
+  --fast:cubic-bezier(.16,.76,.22,1); --order:#96e4da; --text:var(--silver); --dim:var(--legend);
+}
+.flight-deck {
+  position: relative;
+  isolation: isolate;
+  height: 100dvh;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse at 75% 9%, #243741, transparent 58%), #0a1118;
+  color: var(--silver);
+}
+.tide-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: -1;
+}
+.deck-pointer,
+.deck-pulse {
+  position: fixed;
+  z-index: 2147483646;
+  pointer-events: none;
+  display: block;
+}
+.deck-pointer {
+  left: 0;
+  top: 0;
+  width: 180px;
+  height: 180px;
+  margin: -90px;
+  opacity: 0;
+  background: radial-gradient(ellipse, rgb(127 230 255 / 9%), transparent 65%);
+  transition: opacity 0.15s;
+}
+.deck-pulse {
+  width: 52px;
+  height: 52px;
+  margin: -26px;
+  border: 1px solid var(--phosphor);
+  border-radius: 50%;
+  box-shadow:
+    0 0 12px #74cbda66,
+    inset 0 0 9px #74cbda55;
+}
+.flight-deck :where(button, select, summary, [role='button']) {
+  color: inherit;
+  cursor: pointer;
+}
+.flight-deck button:disabled {
+  cursor: default;
+}
+/* Controls have an open trailing edge. The pointer adds local light inside the actual control. */
+.flight-deck :where(button:not(.lo4-slot, .sh-switch, .tile-item), select) {
+  border: 0;
+  border-inline-start: 2px solid var(--hair);
+  border-radius: 0;
+  color: var(--silver);
+  background:
+    linear-gradient(90deg, rgb(121 188 197 / 13%), transparent 95%),
+    linear-gradient(90deg, var(--hair), transparent) left bottom / 80% 1px
+      no-repeat;
+  box-shadow: none;
+  text-shadow: none;
+  transition:
+    background-color 0.15s,
+    color 0.15s,
+    border-color 0.15s;
+}
+.flight-deck
+  :where(button:not(:disabled), select, summary):is(:hover, :focus-visible),
+.flight-deck
+  :where(
+    button[aria-pressed='true'],
+    button[aria-checked='true'],
+    button.is-on,
+    button.is-active
+  ) {
+  border-inline-start-color: var(--phosphor);
+  color: white;
+  background-image:
+    var(--scope), var(--ticks),
+    linear-gradient(90deg, rgb(90 187 198 / 31%), transparent);
+  box-shadow: inset 2px 0 var(--phosphor);
+}
+.flight-deck
+  :where(button, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 1px dashed var(--phosphor);
+  outline-offset: -2px;
+}
+.flight-deck :where(button:active:not(:disabled)) {
+  color: white;
+  filter: brightness(1.25);
+}
+.flight-deck
+  :where(
+    select,
+    input:not([type='checkbox'], [type='range'], [type='file']),
+    textarea
+  ) {
+  background-color: #0f2029;
+  color: var(--silver);
+  border: 0;
+  border-bottom: 1px solid var(--trace);
+  font: inherit;
+}
+.flight-deck option {
+  color: var(--silver);
+  background: #14232b;
+}
+.flight-deck :where(input[type='checkbox'], input[type='range']) {
+  accent-color: var(--trace);
+}
+.flight-deck
+  :where(
+    .g-dialog-panel,
+    .g-popup,
+    .spawn-panel,
+    .g-editor,
+    .g-cmd,
+    .cx-panel,
+    .tune-panel,
+    .ore-art-panel,
+    .sh-modal
+  ) {
+  background:
+    var(--beam) 0 0/100% 2px no-repeat,
+    var(--instrument);
+  color: var(--silver);
+  border: 0;
+  border-left: 1px solid var(--hair);
+  box-shadow: 0 18px 70px #02070c9c;
+  backdrop-filter: blur(16px);
+  animation: deck-arrive 0.24s var(--fast) both;
+}
+.flight-deck
+  :where(
+    .g-dialog-head,
+    .spawn-head,
+    .cx-apply-head,
+    .g-cmd-head,
+    .lo4-head,
+    .tune-head
+  ) {
+  background: var(--ticks), linear-gradient(90deg, #29434a88, transparent);
+  border: 0;
+  border-bottom: 1px solid var(--hair);
+}
+@keyframes deck-arrive {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flight-deck *,
+  .flight-deck *::before,
+  .flight-deck *::after {
+    scroll-behavior: auto;
+  }
+  .deck-pointer,
+  .deck-pulse {
+    display: none;
+  }
+  .flight-deck
+    :where(
+      .g-dialog-panel,
+      .g-popup,
+      .spawn-panel,
+      .g-editor,
+      .g-cmd,
+      .cx-panel,
+      .sh-modal
+    ) {
+    animation: none;
+  }
+}

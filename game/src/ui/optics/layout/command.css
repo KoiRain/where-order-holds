@@ -1,0 +1,313 @@
+/* command — layout, input bounds and data-driven marks. */
+.game-stage,
+.g-editor {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.game-canvas {
+  touch-action: none;
+  -webkit-user-drag: none;
+}
+
+.g-test-badge {
+  position: absolute;
+  left: 10px;
+  top: 8px;
+  z-index: 5;
+  padding: 2px 7px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.3em;
+  pointer-events: none;
+}
+
+.g-hud-energy.is-editable {
+  cursor: pointer;
+}
+
+.g-editor {
+  /* 引导条永远在浮动窗口之上：窗口再怎么摆，芯片都点得到 */
+  position: relative;
+  flex: none;
+  z-index: 90;
+  font-size: 12px;
+}
+
+.g-editor-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 12px;
+  flex-wrap: wrap;
+}
+
+.g-editor-title {
+  font-family: var(--mono);
+  letter-spacing: 0.2em;
+}
+
+.g-editor-brushes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.g-brush {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.g-brush-key {
+  font-family: var(--mono);
+  font-size: 10px;
+}
+
+.g-editor-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 6px;
+}
+
+.g-editor-actions button,
+.g-editor-done {
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.g-editor-actions button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.g-editor-hint {
+  padding-top: 3px;
+  padding-bottom: 5px;
+  font-size: 11px;
+}
+
+.g-editor-errors {
+  margin-left: auto;
+}
+
+.g-editor-sel {
+  margin-left: auto;
+  font-family: var(--mono);
+}
+
+.g-editor-sel b {
+  font-weight: 400;
+}
+
+.g-editor-sel + .g-editor-errors,
+.g-editor-sel + .g-editor-ok {
+  margin-left: 12px;
+}
+
+.g-editor-ok {
+  margin-left: auto;
+}
+
+.g-cmd {
+  position: fixed;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 100;
+  width: min(680px, 88%);
+}
+
+.g-cmd-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  font-size: 11px;
+}
+
+.g-cmd-title {
+  font-family: var(--mono);
+  letter-spacing: 0.2em;
+}
+
+.g-cmd-mouse {
+  font-family: var(--mono);
+}
+
+.g-cmd-close {
+  margin-left: auto;
+  padding: 2px 8px;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.g-cmd-log {
+  max-height: 32vh;
+  overflow-y: auto;
+  padding: 8px 12px;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.g-cmd-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+}
+
+.g-cmd-slash {
+  font-family: var(--mono);
+}
+
+.g-cmd-input {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+}
+
+.g-energy-pop {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: 240px;
+  padding: 10px;
+}
+
+.g-energy-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.g-energy-row:last-child {
+  margin-bottom: 0;
+}
+
+.g-energy-label {
+  font-size: 11px;
+  letter-spacing: 0.2em;
+}
+
+.g-energy-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: 14px;
+}
+
+.g-energy-pop button {
+  flex: 1;
+  padding: 3px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.g-energy-actions {
+  justify-content: flex-end;
+}
+
+.g-energy-actions button {
+  flex: 0 0 auto;
+  padding: 3px 12px;
+}
+.g-cmd-sug {
+  max-height: 168px;
+  overflow-y: auto;
+}
+.g-cmd-sug-item {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.g-cmd-sug-cmd {
+  font-size: 12px;
+  white-space: nowrap;
+}
+.g-cmd-sug-hint {
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.g-editor-hintrow {
+  gap: 10px;
+}
+.g-hint-title {
+  letter-spacing: 0.08em;
+}
+.g-hint-exit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 6px;
+}
+.g-hint-exit b {
+  min-width: 14px;
+  text-align: center;
+}
+.g-hint-exit button {
+  padding: 0 5px;
+  line-height: 16px;
+}
+.g-editor-row button {
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.g-editor-row button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+.g-editor-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  font-size: 11px;
+  cursor: help;
+  white-space: pre-line;
+}
+.g-editor-spacer {
+  flex: 1;
+}
+.g-panel-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px 3px 6px;
+  font-size: 12px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+.g-panel-chip.is-drag {
+  cursor: grabbing;
+  opacity: 0.85;
+}
+.g-panel-chip-grip {
+  font-size: 11px;
+  letter-spacing: -1px;
+}
+.g-panel-chip-key {
+  font-family: var(--mono, ui-monospace, monospace);
+  font-size: 10px;
+  padding: 0 3px;
+}

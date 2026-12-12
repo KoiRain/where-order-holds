@@ -8,6 +8,7 @@ export type { DifficultyDef, DifficultyId, LevelRecord, Settings }
 // ---------------------------------------------------------------- 开始界面
 
 export interface StartScreenProps {
+  blocked: boolean
   version: string
   canContinue: boolean
   onContinue(): void
@@ -25,6 +26,7 @@ export interface LevelEntryView {
   unlocked: boolean
   phi: boolean
   cleared: boolean
+  clearRank?: number
   bestIntegrity: number | null
 }
 

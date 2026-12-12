@@ -1,0 +1,39 @@
+/* 演算控制条：贴屏幕下沿，别压住顶部 HUD 和战场上半。 */
+.live-run {
+  position: fixed; z-index: 60; bottom: 0; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: clamp(8px, 1.4vw, 20px);
+  max-width: min(1100px, 96vw); padding: 6px clamp(10px, 1.6vw, 20px);
+  border: 1px solid #5c7e83; border-bottom: 0;
+  background: linear-gradient(0deg, #14242ae8, #101d22d0 78%, #0d181cbf);
+  color: #d9e9e6; font: 11px/1.2 Consolas, 'Microsoft YaHei', monospace; letter-spacing: .1em;
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  clip-path: polygon(0 7px, 7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%);
+}
+/* 演算时提示语往上让一格，别压在控制条上 */
+.game-stage[data-live] .g-toast { bottom: 64px; }
+.live-run-state { display: flex; align-items: center; gap: 7px; color: #e6f6f1; font-size: 12px; }
+.live-run-state i { width: 7px; height: 7px; background: #7fe6ff; box-shadow: 0 0 8px #7fe6ffc9; animation: live-pulse 1.6s ease-in-out infinite; }
+.live-run[data-paused] .live-run-state i { background: #c2415e; box-shadow: 0 0 8px #c2415ec4; animation: none; }
+.live-run[data-paused] .live-run-state { color: #f0d7dd; }
+.live-run-speed { display: flex; align-items: center; gap: 7px; }
+.live-run-speed span { color: #9db8b3; }
+.live-run-speed input { width: clamp(90px, 14vw, 190px); accent-color: #7fe6ff; }
+.live-run-speed em { font-style: normal; min-width: 2.6em; color: #d8fbec; }
+.live-run-count { color: #a9c5c0; }
+.live-run-count b { color: #eefaf4; font-weight: 500; }
+.live-run-keys { display: flex; align-items: center; gap: 5px; color: #9fb9b4; }
+.live-run-keys kbd { padding: 1px 5px; border: 1px solid #6a8a8d; color: #d6ece6; font: inherit; }
+.live-run-fold { margin-left: auto; color: #7f9a96; font-size: 10px; }
+.live-run button {
+  min-height: 26px; padding: 2px 10px; border: 1px solid #6b9297; background: #1c3036e0;
+  color: #d9eeea; font: inherit; letter-spacing: .12em; cursor: pointer;
+}
+.live-run button:is(:hover, :focus-visible) { background: #27444b; outline: 1px solid #a9e5ec; outline-offset: -1px; }
+.live-run-end { border-color: #a06575 !important; color: #f4dbe2 !important; background: #33202ae0 !important; }
+@keyframes live-pulse { 0%, 100% { opacity: .45 } 50% { opacity: 1 } }
+@media (max-width: 720px) {
+  .live-run { flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 4px 8px; }
+  .live-run-keys, .live-run-fold { display: none; }
+  .live-run-speed input { width: 92px; }
+}
+@media (prefers-reduced-motion: reduce) { .live-run-state i { animation: none } }

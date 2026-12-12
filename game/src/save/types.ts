@@ -16,6 +16,7 @@ export interface Settings {
 export interface LevelRecord {
   plays: number
   wins: number
+  bestClearDifficulty?: DifficultyId
   phi: boolean
   bestTime: number | null
   bestIntegrity: number | null

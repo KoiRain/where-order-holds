@@ -3,8 +3,7 @@ import type { CSSProperties } from 'react'
 import { normalizeScheduleTitle, normalizeTitleNotes, SCHEDULE_SUBTITLE_MAX, SCHEDULE_TITLE_MAX, TITLE_SECONDS_MIN, TITLE_SECONDS_MAX, TITLE_NOTE_LIMIT, TITLE_NOTE_LENGTH } from '../../core/schedule'
 import type { ScheduleTitle, ScheduleTitleTier } from '../../core/types'
 import { playTitleBeat } from '../../audio/sfx'
-import { startTitleScore, titlePlaybackTiming, type ScheduleTitleCue } from '../../game/scheduleTitles'
-import './scheduleTitle.css'
+import { makeScheduleTitleCue, resolveScheduleTitleColor, startTitleScore, titlePlaybackTiming, type ScheduleTitleCue } from '../../game/scheduleTitles'
 
 const TIERS = {
   brief: '简洁', grand: '隆重', epic: '史诗',
@@ -14,17 +13,18 @@ interface TitleFieldProps {
   value?: ScheduleTitle
   scope: ScheduleTitleCue['scope']
   caption: string
+  tideColor: string | undefined
   onChange(title: ScheduleTitle | undefined): void
   onPreview(cue: ScheduleTitleCue): void
 }
 
-export function ScheduleTitleField({ value, scope, caption, onChange, onPreview }: TitleFieldProps) {
+export function ScheduleTitleField({ value, scope, caption, tideColor, onChange, onPreview }: TitleFieldProps) {
   const [text, setText] = useState(value?.text ?? '')
   const [subtitle, setSubtitle] = useState(value?.subtitle ?? '')
   const [tier, setTier] = useState<ScheduleTitleTier>(value?.tier ?? 'brief')
   const [seconds, setSeconds] = useState(String(value?.durationSeconds ?? ''))
   const [lines, setLines] = useState(value?.notes?.join('\n') ?? '')
-  const draft = { text, tier, subtitle, durationSeconds: Number(seconds), notes: lines.split('\n') }
+  const draft = { text, tier, subtitle, color: value?.color, durationSeconds: Number(seconds), notes: lines.split('\n') }
   const title = normalizeScheduleTitle(draft)
   const commit = (patch: Partial<ScheduleTitle>) => {
     const next = normalizeScheduleTitle({ ...draft, ...patch })
@@ -62,8 +62,19 @@ export function ScheduleTitleField({ value, scope, caption, onChange, onPreview 
         type="button"
         className="spawn-btn"
         disabled={!title}
-        onClick={() => { if (title) onPreview({ ...title, scope, caption }) }}
+        onClick={() => { if (title) onPreview(makeScheduleTitleCue(title, scope, caption, tideColor)) }}
       >预览</button>
+      <div className="spawn-entry-color">
+        <label>
+          <span>演出主题色</span>
+          <input type="color" disabled={!title}
+            value={resolveScheduleTitleColor(scope, title?.color, tideColor)}
+            onChange={(event) => commit({ color: event.currentTarget.value })} />
+        </label>
+        <span>{title?.color ? '自定义' : scope === 'day' ? '跟随首个有效潮' : '跟随本潮'}</span>
+        {title?.color && <button type="button" className="spawn-btn"
+          onClick={() => commit({ color: undefined })}>恢复跟随潮色</button>}
+      </div>
       <label className="spawn-entry-subtitle">
         <span>小标题</span>
         <input
@@ -139,18 +150,12 @@ export function ScheduleTitleOverlay({ cue, preview, onDone }: {
   return (
     <div
       className={`schedule-title schedule-title--${cue.tier}${preview ? ' is-preview' : ''}`}
-      data-scope={cue.scope}
       style={{ '--title-time': `${duration}ms`, '--title-size': displaySize,
-        '--beat': `${speedScale}s`, '--fade': `${fade}ms`, '--note-fall': `${noteFall}ms` } as CSSProperties}
+        '--cue-color': cue.themeColor, '--beat': `${speedScale}s`, '--fade': `${fade}ms`, '--note-fall': `${noteFall}ms` } as CSSProperties}
       role="status"
     >
       <div className="schedule-title__veil" aria-hidden="true" />
-      {cue.tier === 'epic' && (
-        <div className="schedule-title__dawn" aria-hidden="true">
-          <div className="schedule-title__rays" />
-          <div className="schedule-title__ring" />
-        </div>
-      )}
+      {cue.tier === 'epic' && <div className="schedule-title__dawn" aria-hidden="true" />}
       {cue.tier !== 'brief' && (
         <div className="schedule-title__impact" aria-hidden="true">
           <div className="schedule-title__shockwave" />
@@ -158,8 +163,8 @@ export function ScheduleTitleOverlay({ cue, preview, onDone }: {
         </div>
       )}
       <div className="schedule-title__frame">
+        <i className="bo-cue-mark" aria-hidden="true" />
         <div className="schedule-title__caption" dir="auto">{cue.subtitle ?? cue.caption}</div>
-        {cue.tier !== 'brief' && <div className="schedule-title__ornament" aria-hidden="true"><i /></div>}
         <div className="schedule-title__text" dir="auto">
           {cue.tier !== 'brief' && <span className="title-engraving" data-ink={cue.text} aria-hidden="true" />}
           <span className="title-ink">{cue.text}</span>

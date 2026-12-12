@@ -117,38 +117,33 @@ describe('T10.1.02 改名', () => {
   })
 })
 
-describe('T10.1.02 两扇窗的 - / × 一致', () => {
+describe('T10.1.02 两扇窗的 ×（T11.9.31 起不再有窄条）', () => {
   const spawn = read('src/ui/game/SpawnPanel.tsx')
   const tune = read('src/ui/game/TunablesPanel.tsx')
-  const css = read('src/ui/game/spawnPanel.css')
+  const screen = read('src/game/GameScreen.tsx')
+  const bar = read('src/ui/game/MapEditorBar.tsx')
 
-  it('调试中心也有 ×，两个窗口的悬停提示逐字一致', () => {
+  it('两扇窗只有 ×：关进顶部引导条', () => {
     expect(spawn).toContain('data-role="spawn-close"')
-    expect(spawn).toContain('data-role="spawn-min"')
     expect(tune).toContain('data-role="tune-close"')
-    expect(tune).toContain('data-role="tune-min"')
-
-    const minTip = '收成一条窄条（再点一下展开；不是关闭）'
-    const closeTip = '关闭（收进顶部引导条）'
-    expect(spawn).toContain(minTip)
-    expect(tune).toContain(minTip)
-    expect(spawn).toContain(closeTip)
-    expect(tune).toContain(closeTip)
+    // 「-」收成的窄条整套删掉了：不留按钮、不留状态、不留存盘键
+    expect(spawn).not.toContain('data-role="spawn-min"')
+    expect(tune).not.toContain('data-role="tune-min"')
+    expect(spawn).not.toContain('toggleMinimized')
+    expect(tune).not.toContain('toggleMinimized')
+    expect(spawn).not.toContain('cunxu.spawn.min.v1')
+    expect(tune).not.toContain('cunxu.tunables.min.v1')
   })
 
-  it('「-」是 28px 窄条，不是关闭；状态记盘', () => {
-    expect(css).toMatch(/\.spawn-panel\.is-min\s*\{[^}]*height:\s*28px/s)
-    expect(spawn).toContain('cunxu.spawn.min.v1')
-    expect(tune).toContain('cunxu.tunables.min.v1')
-    expect(spawn).toContain('toggleMinimized')
-    expect(tune).toContain('toggleMinimized')
+  it('引导条芯片点一下就把窗口要回来（拖不动也回得来）', () => {
+    expect(bar).toContain('onExpand')
+    expect(bar).toContain('panel.onExpand()')
+    expect(bar).toContain('collapseTune(false)')
+    expect(screen).toContain('onExpand: () => setPanelCollapsedAndSave(false)')
   })
 
-  it('× 先清窄条状态再收进引导条，点芯片回来是完整窗口', () => {
-    expect(spawn).toContain('saveSpawnMinimized(false)')
-    expect(tune).toContain('saveTuneMinimized(false)')
-    expect(spawn).toContain('onCollapse(true)')
-    expect(tune).toContain('onCollapse(true)')
+  it('窗口高度固定，调波次 / 切页不会撑大或缩小', () => {
+    expect(spawn).toContain("height: 'min(78vh, 560px)'")
   })
 })
 

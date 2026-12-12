@@ -101,6 +101,7 @@ export function WaveChipRow({
               <button
                 type="button"
                 className="spawn-wchip-pick"
+                aria-pressed={selected}
                 onClick={() => onSelect(item.id, index)}
               >
                 <span className="spawn-wchip-txt">{item.label || '未命名'}</span>

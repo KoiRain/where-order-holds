@@ -9,6 +9,7 @@ import { resolve } from 'node:path'
 
 const cwd = process.cwd()
 const steps = [
+  { name: '承接上一版开发存档', script: 'scripts/carry-forward-data.mjs', args: [] },
   { name: '扫描音频清单', script: 'scripts/scan-audio.mjs', args: [] },
   { name: '类型检查', script: 'node_modules/typescript/bin/tsc', args: ['--noEmit'] },
   { name: '构建 vite', script: 'node_modules/vite/bin/vite.js', args: ['build'] },

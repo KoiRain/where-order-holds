@@ -237,8 +237,8 @@ describe('T9.6.2 A31 件名 → 战斗机制', () => {
     expect(MECH6_BY_NAME['分裂'].splash).toBeUndefined()
     expect(MECH6_BY_NAME['等离子体'].splash?.targets).toBe(2)
     expect(MECH6_BY_NAME['属性晶核-高能'].slow?.pct).toBe(0.4)
-    // N09：低能已删，不再有机制
-    expect(MECH6_BY_NAME['属性晶核-低能']).toBeUndefined()
+    // 正式数据恢复了低能晶核。弱减速配合装填代价，区别于高能晶核。
+    expect(MECH6_BY_NAME['属性晶核-低能']).toEqual({ slow: { pct: 0.2, time: 0.8 }, haste: { mul: 1.08 } })
   })
 
   it('训练三件不额外加机制：保底就是「塔本身照常开火」', () => {

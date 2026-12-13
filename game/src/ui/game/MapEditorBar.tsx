@@ -29,6 +29,8 @@ interface Props {
   onFit(): void
   onExport(): void
   onImport(file: File): void
+  onWorkshop(): void
+  onPublish(): void
   onCancel(): void
   onDone(): void
   /**
@@ -37,6 +39,8 @@ interface Props {
    * 拖动交给父层统一处理：要在"窗口 ↔ 字块"之间实时切换，
    * 子组件自己管会断（切过去时这个组件就没了）。
    */
+  /** 属性控制器（游戏属性窗口）的开合：父层 ESC 排序用 */
+  onTuneApi?(api: { isOpen(): boolean; collapse(): void }): void
   panel: {
     collapsed: boolean
     /** 按下芯片：开始拖动会话（离开引导条就变回窗口）。传原生事件 */
@@ -76,9 +80,12 @@ export function MapEditorBar({
   onFit,
   onExport,
   onImport,
+  onWorkshop,
+  onPublish,
   onCancel,
   onDone,
   panel,
+  onTuneApi,
 }: Props) {
   const fileRef = useRef<HTMLInputElement>(null)
 
@@ -96,6 +103,9 @@ export function MapEditorBar({
   tuneBoxRef.current = tuneBox
   const tuneCollapsedRef = useRef(tuneCollapsed)
   tuneCollapsedRef.current = tuneCollapsed
+  useEffect(() => {
+    onTuneApi?.({ isOpen: () => !tuneCollapsedRef.current, collapse: () => setTuneCollapsed(true) })
+  }, [onTuneApi])
 
   const dragRef = useRef<{
     kind: 'window' | 'chip'
@@ -225,6 +235,12 @@ export function MapEditorBar({
         </button>
         <button type="button" onClick={() => fileRef.current?.click()} title="导入整图文件（地图 + 刷怪 + 排程）；改动立刻保存">
           导入整图
+        </button>
+        <button type="button" onClick={onWorkshop} title="地图工坊：浏览别人上传的图，一键下载到本关">
+          工坊
+        </button>
+        <button type="button" onClick={onPublish} title="把当前这关的地图 + 刷怪 + 排程投稿到工坊（全自动校验）">
+          投稿
         </button>
 
         {panel.collapsed ? (

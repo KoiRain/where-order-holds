@@ -24,3 +24,7 @@ game/src/data/parts6.json.同步前.bak
 工具/_日志/
 工具/_备份/自动/
 工具/配件表-上一版*.json
+
+# 工坊部署时本地安装的 wrangler（一次装好，不入库）
+workshop/node_modules/
+workshop/address.txt

@@ -1,4 +1,4 @@
-# 存序无终 —— T11.10.0
+# 存序无终 —— T11.11.0
 
 主页的抽象刻线周期性对齐。选择关卡时镜头沿交点推进，显出可拖动的青色波面。点开始进关时简报先收，地图从图钉所指的位置放大、淡出并略暗，关卡界面再淡入；退出关卡则反过来，从同一点缩小回整页。序青标记当前操作，熵红配合断线或斜纹表示危险。战场保留占据入口、序锚和弹道的独立读数。图编里按 Enter 进入实时演算，图编与刷怪窗口收进上侧栏，只留倍率；空格暂停，Enter 结束。过场与按键反馈遵循系统的减弱动态设置。图编的改动实时写盘，不再设保存/重置按钮；导出整图与导入整图只放在图编顶部引导条，整图包含地块、刷怪点、岔口、矿脉纹样与天潮波批排程。
 
@@ -6,7 +6,7 @@
 
 ## 启动与复制
 
-解压或复制整个 `dist/T11/T11.10.0/`。在 Windows 上双击 `启动游戏.cmd`，游戏会在浏览器打开。启动器先找同目录的 `node.exe`、PATH 中的 Node.js 20+ 及旧版便携 `.runtime/`，再找当前 Windows 用户下各版本共用的 `%LOCALAPPDATA%\WhereOrderHolds\runtime`。都没有兼容运行环境才联网从 Node.js 官网下载并校验 SHA-256。同一台电脑上的同一 Windows 用户以后通常不用重下。跨电脑离线游玩时，若目标机没有 Node.js 20+，可随游戏复制一个与目标机架构匹配的 `node.exe`，放在 `启动游戏.cmd` 旁。关掉最后一个游戏页面后启动窗口会自动退出，刷新期间会保留启动窗口。个人目录版会自动载入本机开发者会话。公开目录版与单文件回退版默认以玩家身份启动。
+解压或复制整个 `dist/T11/T11.11.0/`。在 Windows 上双击 `启动游戏.cmd`，游戏会在浏览器打开。启动器先找同目录的 `node.exe`、PATH 中的 Node.js 20+ 及旧版便携 `.runtime/`，再找当前 Windows 用户下各版本共用的 `%LOCALAPPDATA%\WhereOrderHolds\runtime`。都没有兼容运行环境才联网从 Node.js 官网下载并校验 SHA-256。同一台电脑上的同一 Windows 用户以后通常不用重下。跨电脑离线游玩时，若目标机没有 Node.js 20+，可随游戏复制一个与目标机架构匹配的 `node.exe`，放在 `启动游戏.cmd` 旁。关掉最后一个游戏页面后启动窗口会自动退出，刷新期间会保留启动窗口。个人目录版会自动载入本机开发者会话。公开目录版与单文件回退版默认以玩家身份启动。
 
 | 文件 | 内容 |
 | --- | --- |
@@ -19,7 +19,9 @@
 
 开发者（图编/选关）的修改统一写进本机权威存档 `%LOCALAPPDATA%\cunxu\developer-data.json`，新版打包整份照抄 —— 删除也算修改，不会被旧版补回来。单文件回退版里的改动仍存在浏览器，只有目录版走这套。
 
-`dist/T11/存序无终-T11.10.0.html` 是双击回退版，内含打包时的正式数据。过去采用单文件，是为了让浏览器在本地直接运行内联程序和样式。单文件中的后续改动保存在浏览器，可在设置中导出迁移包。持续编辑或跨电脑游玩用目录版。
+如果对方机器没有 Node.js 20+、也连不上 nodejs.org，`启动游戏.cmd` 会直接把包内的单文件版打开（不需要环境、不需要联网，进度存浏览器），并打印三条出路；放一行 `node-mirror.txt`（如 `https://npmmirror.com/mirrors/node`）可换下载源，仍做 SHA-256 校验。
+
+`dist/T11/存序无终-T11.11.0.html` 是双击回退版，内含打包时的正式数据。过去采用单文件，是为了让浏览器在本地直接运行内联程序和样式。单文件中的后续改动保存在浏览器，可在设置中导出迁移包。持续编辑或跨电脑游玩用目录版。
 
 ## 设置中的四种身份
 
@@ -548,7 +550,7 @@ game/
 
 ## 自动发布到 GitHub
 
-提交 `game/package.json` 中版本号的中版本提升时（例如 `T11.9.1` → `T11.10.0`，或正式版 `0.1.0` → `0.2.0`），仓库的 post-commit 钩子会从该提交生成精简的公开发行快照，基于 GitHub `main` 的最新提交追加发布记录，并创建对应版本标签。快照只包含源码、构建配置、正式游戏数据和当前可玩版本；个人存档、测试作品、协作记录和本地记忆不会上传。补丁号变化不触发发布。推送采用原子操作，分支和标签会一起成功或一起失败，不会强制覆盖远端历史。
+提交 `game/package.json` 中版本号的中版本提升时（例如 `T11.9.1` → `T11.11.0`，或正式版 `0.1.0` → `0.2.0`），仓库的 post-commit 钩子会从该提交生成精简的公开发行快照，基于 GitHub `main` 的最新提交追加发布记录，并创建对应版本标签。快照只包含源码、构建配置、正式游戏数据和当前可玩版本；个人存档、测试作品、协作记录和本地记忆不会上传。补丁号变化不触发发布。推送采用原子操作，分支和标签会一起成功或一起失败，不会强制覆盖远端历史。
 
 首次克隆后启用仓库钩子：
 
@@ -557,7 +559,7 @@ git config core.hooksPath .githooks
 ```
 
 自动发布使用本机 Git Credential Manager 已保存的 GitHub 凭证，不使用游戏内开发者模式密码。若未登录或凭证失效，提交仍会保留，钩子会提示重新登录及重试命令；登录 GitHub 后按提示推送即可。仅提升中版本会发布，主版本切换、补丁更新和版本回退均不会触发。
-A post-commit hook publishes when the middle version number increases (for example, T11.9.1 to T11.10.0 or 0.1.0 to 0.2.0). It creates a clean snapshot on top of the latest GitHub `main` commit and pushes the snapshot plus its version tag atomically. The snapshot contains source, build configuration, official game data, and only the current playable build. Personal saves, tester work, collaboration notes, local memories, and historical builds are excluded.
+A post-commit hook publishes when the middle version number increases (for example, T11.9.1 to T11.11.0 or 0.1.0 to 0.2.0). It creates a clean snapshot on top of the latest GitHub `main` commit and pushes the snapshot plus its version tag atomically. The snapshot contains source, build configuration, official game data, and only the current playable build. Personal saves, tester work, collaboration notes, local memories, and historical builds are excluded.
 
 Enable the hook after cloning:
 

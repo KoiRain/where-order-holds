@@ -8,7 +8,7 @@ const { folder, version } = standaloneTarget(cwd, readFileSync(join(staging, 'in
 const release = join(folder, version)
 
 function archive(source, target) {
-  const bytes = readFileSync(source)
+  const bytes = Buffer.isBuffer(source) ? source : readFileSync(source)
   mkdirSync(dirname(target), { recursive: true })
   try { writeFileSync(target, bytes, { flag: 'wx' }) }
   catch (error) { if (error.code !== 'EEXIST') throw error }
@@ -32,6 +32,23 @@ archive(join(cwd, 'src/save/file-rules.mjs'), join(release, 'file-rules.mjs'))
 archive(join(cwd, 'scripts/developer-store.mjs'), join(release, 'developer-store.mjs'))
 archive(join(cwd, 'scripts/launch-local.cmd'), join(release, '启动游戏.cmd'))
 archive(join(cwd, 'scripts/launch-local.ps1'), join(release, 'launch-local.ps1'))
+// 单文件回退版也放进目录：别人机器上没有 Node / 连不上 nodejs.org 时，
+// 启动器会直接打开它（不需要环境、不需要联网）。再加一张一页说明。
+const standalone = join(folder, `存序无终-${version}.html`)
+if (existsSync(standalone)) archive(standalone, join(release, `存序无终-${version}-单文件.html`))
+const readme = [
+  `存序无终 ${version} · 目录版说明`,
+  '',
+  '① 双击「启动游戏.cmd」：用 Node.js 20+ 起本地服务，存档写在本文件夹的 data/ 里。',
+  '   没有 Node 也能用：把 node.exe 放在本文件夹，或装 Node.js 20+ 后重开。',
+  '② 机器上没有运行环境、也连不上 nodejs.org 时，启动器会直接打开',
+  `   「存序无终-${version}-单文件.html」——双击也能开，不需要环境、不需要联网，`,
+  '   但进度存在浏览器里（换电脑 / 清缓存会丢）。',
+  '③ 下载慢或失败，可以在本文件夹放一行 node-mirror.txt（例如',
+  '   https://npmmirror.com/mirrors/node ），启动器会改用这个源，仍做 SHA-256 校验。',
+  '',
+].join('\r\n')
+archive(Buffer.from('\ufeff' + readme, 'utf8'), join(release, '怎么玩.txt'))
 const data = join(release, 'data/game-data.json')
 mkdirSync(dirname(data), { recursive: true })
 try { copyFileSync(join(cwd, 'data/game-data.json'), data, 1 /* COPYFILE_EXCL */) }

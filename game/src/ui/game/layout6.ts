@@ -182,8 +182,10 @@ export function layout6(
     maxX = Math.max(maxX, Math.abs(a.x) + ATTACH_HALF)
     maxY = Math.max(maxY, Math.abs(a.y) + ATTACH_HALF)
   }
+  // T11.11.0：同级一多，外接框会变大；旧版下限 0.5 会把它顶出画布（「显示不完整」），
+  // 现在放宽到 0.34 —— 再大就让玩家用滚轮/缩放自己看，绝不裁掉节点。
   const scale = Math.max(
-    0.5,
+    0.34,
     Math.min(0.92, (VIEW_W / 2 - 40) / Math.max(1, maxX), (VIEW_H / 2 - 34) / Math.max(1, maxY)),
   )
 

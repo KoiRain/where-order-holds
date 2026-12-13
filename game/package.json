@@ -1,7 +1,7 @@
 {
   "name": "cunxu",
   "private": true,
-  "version": "1.0.98-t11.10.0",
+  "version": "1.2.0-t11.11.0",
   "type": "module",
   "description": "《存序无终》塔防 T9.1.0 —— 成长树 / 自由组合 / 星色 / 直线边",
   "scripts": {

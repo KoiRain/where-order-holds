@@ -41,7 +41,9 @@ const steps = [
   { name: '构建单文件', cmd: node, args: [at('scripts/build.mjs')], timeout: 300000 },
   { name: '面板验收（11 项）', cmd: node, args: [at('scripts/check-t7.mjs'), fileUrl], timeout: 300000 },
   { name: '音频验收', cmd: node, args: [at('scripts/check-bgm.mjs')], timeout: 300000 },
-  { name: '成品验收', cmd: node, args: [at('scripts/check-standalone.mjs')], timeout: 600000 },
+  // 成品验收跑目录版：编辑列表和调试中心要开发者会话，单文件默认是玩家。
+  // 清空 CX_STANDALONE，让它自己起本地服务读 developer.local。
+  { name: '成品验收', cmd: node, args: [at('scripts/check-standalone.mjs')], timeout: 600000, env: { CX_STANDALONE: '' } },
 ]
 
 const rows = []
@@ -54,7 +56,8 @@ for (const [i, s] of steps.entries()) {
     cwd,
     encoding: 'utf8',
     timeout: s.timeout,
-    env,
+    // 单个步骤可以覆盖环境变量（成品验收要清掉 CX_STANDALONE 走目录版）
+    env: { ...env, ...(s.env ?? {}) },
   })
   const ms = Date.now() - t0
   const out = `${r.stdout ?? ''}${r.stderr ?? ''}`

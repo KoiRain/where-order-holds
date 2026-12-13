@@ -454,7 +454,109 @@ function activeAssembly(asm, byId, options = {}) {
   return { ...asm, roots, tree, slots }
 }
 
+/**
+ * T11.10.1 · 弹射塔九段与归属
+ * 口径文件：塔防设定/60-弹射塔标准体系.md
+ *
+ * 每段只有一个主人：
+ *   基座 platform —— 看得见谁（目标）、转不转得到（瞄准）
+ *   动力 power    —— 什么时候扣扳机（开火）、多久推一次（装填）、推多狠（发射）
+ *   载体 carrier  —— 推出去之后的一切（飞行 / 命中 / 生效 / 残留）
+ * 配件写某一段却不带该段主人的轴 → 「轴段不符」，构造台会标红，游戏里只提示不阻断。
+ */
+const STAGE_OWNER = {
+  目标: 'platform',
+  瞄准: 'platform',
+  开火: 'power',
+  装填: 'power',
+  发射: 'power',
+  飞行: 'carrier',
+  命中: 'carrier',
+  生效: 'carrier',
+  残留: 'carrier',
+}
+const STAGE_LABEL = {
+  目标: '索敌', 瞄准: '瞄准', 开火: '开火条件', 装填: '装填',
+  发射: '发射', 飞行: '飞行', 命中: '命中', 生效: '生效', 残留: '残留',
+}
+const STAGE_ORDER = ['目标', '瞄准', '开火', '装填', '发射', '飞行', '命中', '生效', '残留']
+
+function partAxes(part) {
+  if (Array.isArray(part?.axes) && part.axes.length) return part.axes.slice()
+  return part?.axis ? [part.axis] : []
+}
+
+/**
+ * 这些是构造台的默认占位，不算"写了这一段"：
+ *   命中「单体命中」、飞行「沿用上游形态」、装填「按发力件本身的节奏」、
+ *   生效「结构：N 个口 / M 个附槽」——后者是拓扑描述，不是效果。
+ */
+const STAGE_PLACEHOLDER = [
+  /^$/, /^无$/, /^—$/, /^-$/,
+  /^单体命中$/, /^沿用上游形态$/, /^按发力件本身的节奏$/,
+  /^结构\s*[:：]/, /^沿用/,
+]
+function stageSaidValue(value) {
+  const text = typeof value === 'string' ? value : (value?.t ?? '')
+  const said = String(text).trim()
+  if (!said) return false
+  return !STAGE_PLACEHOLDER.some((re) => re.test(said))
+}
+
+/** 这件配件写了哪些段，其中哪些段的主人轴它没有 */
+function stageOwnershipIssues(part) {
+  const axes = partAxes(part)
+  const out = []
+  const seen = new Set()
+  for (const field of ['effects', 'effects2']) {
+    const box = part?.[field]
+    if (!box || typeof box !== 'object') continue
+    for (const [stage, value] of Object.entries(box)) {
+      if (!value || !stageSaidValue(value)) continue
+      const owner = STAGE_OWNER[stage]
+      if (!owner || axes.includes(owner) || seen.has(stage)) continue
+      seen.add(stage)
+      out.push({ stage, owner, field })
+    }
+  }
+  return out
+}
+
+/**
+ * 结构化机制 → 主人轴。比读效果文字可靠：机制是数据，文字是描述。
+ * 动力：连发 burst / 同时多发 multishot / 蓄力 charge / 装填加速 haste
+ * 载体：穿透 pierce / 溅射 splash / 连锁 chain / 减速 slow / 标记 mark / 击退 knock / 分裂 split
+ * 基座：索敌 targeting / 开火条件 fireWhen / 采集 mine（矿塔的"看得见敲什么"，待定见 57 号）
+ */
+const MECH_AXIS = {
+  burst: 'power', multishot: 'power', charge: 'power', haste: 'power',
+  pierce: 'carrier', splash: 'carrier', chain: 'carrier', slow: 'carrier',
+  mark: 'carrier', knock: 'carrier', split: 'carrier',
+  targeting: 'platform', fireWhen: 'platform',
+  // mine（采集）暂不纳入：矿塔没有装填/飞行段，归属待 57 号拍板
+  mine: null,
+}
+
+/** 机制与轴不符：这件带着某机制，却没有该机制的主人轴 */
+function mechanismOwnershipIssues(axes, mechanisms) {
+  const list = Array.isArray(axes) ? axes : []
+  const out = []
+  for (const key of mechanisms || []) {
+    const owner = MECH_AXIS[key]
+    if (!owner || list.includes(owner)) continue
+    out.push({ mech: key, owner })
+  }
+  return out
+}
+
+/** 一键补轴：按它实际写的段，把缺的主人轴补上（顺序 平台/动力/载体） */
+function axesWithOwners(part) {
+  const axes = new Set(partAxes(part))
+  for (const issue of stageOwnershipIssues(part)) axes.add(issue.owner)
+  return ROOT_PATHS.map(path => ROOT_KEYS[path]).filter(key => axes.has(key))
+}
+
 globalThis[Symbol.for('cunxu.partRules6')] = Object.freeze({
-  ROOT_KEYS, ROOT_LABELS, ROOT_PATHS, DEFAULT_TOWER_LEVEL, TECH_ROLES, techRoleOf, techRoleError, TRAINING_ROOTS, ORE_START_ROOTS, starterRoots, requiredPartLevel, CHANNEL_LABELS, SOCKET_LABELS, KIND_LABELS, MOUNT_LABELS, EFFECT_NOTES, partBehaviorKey, partProfile, profileError, depthOfPath, parentOfPath, validHostPath, idAtPath, heart, interfaceError, rootChannel, rootPairError, partsAtHost, canAttachClass, placementError, assemblyIssues, clearBelow, changedAssemblyIssue, placeInAssembly, previewPlacement, activeAssembly
+  ROOT_KEYS, ROOT_LABELS, ROOT_PATHS, STAGE_OWNER, stageSaidValue, MECH_AXIS, mechanismOwnershipIssues, STAGE_LABEL, STAGE_ORDER, stageOwnershipIssues, axesWithOwners, DEFAULT_TOWER_LEVEL, TECH_ROLES, techRoleOf, techRoleError, TRAINING_ROOTS, ORE_START_ROOTS, starterRoots, requiredPartLevel, CHANNEL_LABELS, SOCKET_LABELS, KIND_LABELS, MOUNT_LABELS, EFFECT_NOTES, partBehaviorKey, partProfile, profileError, depthOfPath, parentOfPath, validHostPath, idAtPath, heart, interfaceError, rootChannel, rootPairError, partsAtHost, canAttachClass, placementError, assemblyIssues, clearBelow, changedAssemblyIssue, placeInAssembly, previewPlacement, activeAssembly
 })
 })()

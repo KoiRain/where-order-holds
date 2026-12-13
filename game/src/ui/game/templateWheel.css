@@ -1,0 +1,230 @@
+/* T11.11.0 模板盘（长按 T）。星色沿用 loadoutPanel.css 的变量，缺变量时用青灰兜底。 */
+.tw-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  --tw-fill: rgba(12, 30, 38, 0.82);
+  --tw-on-fill: rgba(40, 92, 104, 0.92);
+}
+
+.tw-wheel {
+  position: fixed;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  overflow: visible;
+  filter: drop-shadow(0 10px 30px rgba(0, 0, 0, 0.55));
+}
+
+.tw-slice path {
+  stroke-width: 1.6;
+  transition: fill 120ms ease;
+}
+
+.tw-slice.is-empty path {
+  stroke-dasharray: 5 4;
+  opacity: 0.85;
+}
+
+/* 选中：整片往外推（组件里做 translate）＋ 外发光 */
+.tw-slice.is-on path {
+  stroke-width: 2.6;
+  filter: drop-shadow(0 0 12px currentColor);
+}
+
+.tw-label {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+  user-select: none;
+}
+
+.tw-slice.is-on .tw-label {
+  font-size: 14.5px;
+}
+
+.tw-core {
+  fill: rgba(6, 18, 24, 0.94);
+  stroke: var(--star-3, #7fe6ff);
+  stroke-width: 1.4;
+  opacity: 0.92;
+}
+
+.tw-core.is-on {
+  fill: rgba(24, 44, 52, 0.98);
+  stroke-dasharray: 4 3;
+  opacity: 1;
+}
+
+.tw-core-label {
+  font-size: 12px;
+  fill: var(--muted-foreground, #8fb6c0);
+  pointer-events: none;
+  user-select: none;
+}
+
+.tw-hint {
+  position: fixed;
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border: 1px solid var(--border, #274a52);
+  border-radius: 6px;
+  background: rgba(6, 18, 24, 0.92);
+  color: var(--foreground, #e8fafa);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------ 预览窗 / 选模板 */
+.tw-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  background: rgba(4, 10, 14, 0.62);
+  backdrop-filter: blur(3px);
+}
+
+.tw-preview,
+.tw-picker {
+  width: min(720px, 92vw);
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border, #274a52);
+  border-radius: 10px;
+  background: var(--card, #0b1c22);
+  color: var(--foreground, #e8fafa);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.tw-preview header,
+.tw-picker header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border, #274a52);
+}
+
+.tw-preview header small,
+.tw-picker header small {
+  color: var(--muted-foreground, #8fb6c0);
+  font-size: 12px;
+}
+
+.tw-preview-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 210px;
+  gap: 14px;
+  padding: 14px 16px;
+  overflow: auto;
+}
+
+.tw-graphic {
+  min-height: 260px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border, #274a52);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+}
+
+.tw-graphic svg {
+  width: 100%;
+  height: 100%;
+  max-height: 46vh;
+}
+
+.tw-stats {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 6px 12px;
+  align-content: start;
+  margin: 0;
+  font-size: 13px;
+}
+
+.tw-stats dt {
+  color: var(--muted-foreground, #8fb6c0);
+}
+
+.tw-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.tw-preview footer,
+.tw-picker footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border, #274a52);
+  font-size: 12px;
+  color: var(--muted-foreground, #8fb6c0);
+}
+
+.tw-preview footer button,
+.tw-picker footer button,
+.tw-picker-list button {
+  font: inherit;
+  color: inherit;
+  background: rgba(127, 230, 255, 0.08);
+  border: 1px solid var(--border, #274a52);
+  border-radius: 6px;
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.tw-preview footer .tw-ok {
+  background: rgba(127, 230, 255, 0.22);
+  border-color: var(--star-3, #7fe6ff);
+}
+
+.tw-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  overflow: auto;
+}
+
+.tw-picker-list button {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  padding: 8px 10px;
+  border-color: transparent;
+  background: transparent;
+}
+
+.tw-picker-list button.is-on {
+  border-color: var(--star-3, #7fe6ff);
+  background: rgba(127, 230, 255, 0.14);
+}
+
+.tw-picker-list button i {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  transform: rotate(45deg);
+}
+
+.tw-picker-list button small {
+  color: var(--muted-foreground, #8fb6c0);
+  font-size: 11.5px;
+}
+
+.tw-dim {
+  color: var(--muted-foreground, #8fb6c0);
+  font-size: 13px;
+  padding: 8px 4px;
+}

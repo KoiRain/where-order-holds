@@ -2,6 +2,8 @@ import { advanceFill, commitTemplate, createFillPlan, previewTemplate, releaseMa
 import { occupiedSlots, snapshotTemplate } from '../core/portableTemplate'
 import { tunedPartTable } from '../core/tunables'
 import { PortableTemplatePanel } from '../ui/game/PortableTemplatePanel'
+import { TemplateWheel } from '../ui/game/TemplateWheel'
+import type { LibraryTemplate } from '../save/portableTemplates'
 import { flushFiles, getRole, getStorageStatus } from '../save/fileStorage'
 import { canEditLevel, canRunCommand } from '../save/permissions'
 import { setRuntimeTunables } from '../core/tunables'
@@ -95,6 +97,8 @@ import { ResultOverlay } from '../ui/game/ResultOverlay'
 import { Toast } from '../ui/game/Toast'
 import { MapEditorBar } from '../ui/game/MapEditorBar'
 import { LiveRunBar } from '../ui/game/LiveRunBar'
+import { WorkshopPanel } from '../ui/game/WorkshopPanel'
+import { WORKSHOP_LOCK_TEXT, WORKSHOP_LOCKED } from './workshop'
 import { useTunables } from '../ui/game/TunablesContext'
 import { towersWithBuildCost } from '../data/towers'
 import { FADE_LABELS, useFade } from '../ui/FadeLayer'
@@ -357,6 +361,12 @@ export function GameScreen({
   /** T5 B2：放置态（选中的塔；null = 没在放置） */
   const [placingId, setPlacingId] = useState<string | null>(null)
   const placingRef = useRef<string | null>(null)
+  /** T11.11.0：放塔态下选好的「模板塔」——放下的塔会立刻套上这套模板 */
+  const [templateForPlace, setTemplateForPlace] = useState<LibraryTemplate | null>(null)
+  const templateForPlaceRef = useRef<LibraryTemplate | null>(null)
+  templateForPlaceRef.current = templateForPlace
+  /** T11.11.0：Shift+左键拖动批量放置（此时不再拖动地图） */
+  const batchRef = useRef<{ active: boolean; last: { x: number; y: number } | null } | null>(null)
   // 输入状态只在事件里同步更新，渲染不能把它回写成旧值。
   const [speed, setSpeedState] = useState<number>(settings.speed)
   const [selection, setSelection] = useState<Selection | null>(null)
@@ -394,6 +404,11 @@ export function GameScreen({
   })
   /** 调试中心是否收起（收起后入口变成操作条上的一个可拖芯片） */
   const [panelCollapsed, setPanelCollapsed] = useState(() => loadPanelPos()?.collapsed === true)
+  /** 属性控制器的开合（由 MapEditorBar 注册）：ESC 排序要在同一处决定，避免两个窗口抢同一下按键 */
+  const tuneApiRef = useRef<{ isOpen(): boolean; collapse(): void } | null>(null)
+  /** 地图工坊：null 关闭 / 'browse' 浏览 / 'publish' 投稿 */
+  const [workshopMode, setWorkshopMode] = useState<'browse' | 'publish' | null>(null)
+  const [workshopBundle, setWorkshopBundle] = useState<unknown>(null)
   /** 调试中心的外观设置：透明度 / 缩放 / 是否记住位置 */
   const [panelPrefs, setPanelPrefs] = useState<PanelPrefs>(() => loadPanelPrefs())
   /** 从操作条把面板拖下来时的落点 */
@@ -489,7 +504,12 @@ export function GameScreen({
     setPlacingId(next)
   }, [])
 
-  const exitPlacing = useCallback(() => changePlacing(null), [changePlacing])
+  const exitPlacing = useCallback(() => {
+    changePlacing(null)
+    setTemplateForPlace(null)
+  }, [changePlacing])
+
+
 
   const setPauseModal = useCallback((v: boolean) => {
     pauseModalRef.current = v
@@ -531,6 +551,73 @@ export function GameScreen({
   const showToast = useCallback((text: string) => {
     setToast({ id: Date.now() + Math.random(), text })
   }, [])
+
+  /**
+   * T11.11.0：把一套模板套到某座塔上。校验、扣费、提示都走 portableFit 那一套，
+   * 和「模板库 → 套用」是同一条路径，不另写一份判定。
+   */
+  const applyTemplateToTower = useCallback((entry: LibraryTemplate, towerId: number, quiet = false): boolean => {
+    const st = gameRef.current
+    const tower = st?.towers.find((t) => t.id === towerId)
+    if (!st || !tower) {
+      showToast('这座塔已经不在了')
+      return false
+    }
+    const plan = previewTemplate(st, tower, entry, PARTS6, false)
+    if (plan.error) {
+      showToast(plan.error)
+      return false
+    }
+    const r = commitTemplate(st, tower, entry, PARTS6, false, plan)
+    if (!r.ok) {
+      showToast(r.reason)
+      return false
+    }
+    for (const id of plan.targets) fillsRef.current.delete(id)
+    setSnap(makeSnapshot(st))
+    if (!quiet) showToast(`已套用模板：${entry.snapshot.name}`)
+    return true
+  }, [showToast])
+
+  /**
+   * T11.11.0：Shift+拖动批量放置时的一格。
+   * 放不了就**原地停住**（不刷屏、不退出放置态），松手时统一退出。
+   */
+  const placeBatchCell = useCallback((c: { x: number; y: number }): boolean => {
+    const st = gameRef.current
+    const placingNow = placingRef.current ? towersRef.current.find((t) => t.id === placingRef.current) : null
+    if (!st || !placingNow) return false
+    const target = classifyPlaceClick(st, c.x, c.y, placingNow.cost, placingNow.type ?? 'bolt')
+    if (target.exit || target.action === 'blocked') return false
+    const attempt = tryPlaceTower(st, placingNow, c.x, c.y)
+    if (attempt.kind !== 'placed') return false
+    const tpl = templateForPlaceRef.current
+    if (tpl) {
+      const placed = st.towers.find((t) => t.cx === c.x && t.cy === c.y)
+      if (placed) applyTemplateToTower(tpl, placed.id, true)
+    }
+    setSnap(makeSnapshot(st))
+    return true
+  }, [applyTemplateToTower])
+
+  /** T11.11.0：模板盘确认之后——放塔态就换成模板塔，选中塔就直接套上去 */
+  const onTemplateConfirmed = useCallback((entry: LibraryTemplate) => {
+    const placingNow = placingId ? towersRef.current.find((t) => t.id === placingId) : null
+    if (placingNow) {
+      setTemplateForPlace(entry)
+      showToast(`模板塔：${entry.snapshot.name} · 左键放下，Shift+拖动可连放`)
+      return
+    }
+    const sel = selectionRef.current
+    if (sel && sel.kind === 'tower') {
+      const tower = gameRef.current?.towers.find((t) => t.cx === sel.x && t.cy === sel.y)
+      if (tower) {
+        applyTemplateToTower(entry, tower.id)
+        return
+      }
+    }
+    showToast('先选一座塔，或按数字键进放塔模式，再长按 T 用模板盘')
+  }, [applyTemplateToTower, placingId, showToast])
 
   /**
    * 图编里 Enter 的两种作用：没演算就开始，正在演算就结束。
@@ -1432,6 +1519,16 @@ export function GameScreen({
         return
       }
 
+      // T11.11.0：放塔态 + Shift + 左键 = 批量放置（拖动时**不平移地图**，松手才退出放置）
+      if (placingRef.current && e.button === 0 && e.shiftKey && gameRef.current?.phase === 'running') {
+        e.preventDefault()
+        const start = eventWorld(e)
+        batchRef.current = { active: true, last: start }
+        placeBatchCell(start)
+        e.currentTarget.setPointerCapture(e.pointerId)
+        return
+      }
+
       dragRef.current = beginBoardPress(e, e.button === 0 && placingRef.current !== null)
       e.currentTarget.setPointerCapture(e.pointerId)
     },
@@ -1471,6 +1568,17 @@ export function GameScreen({
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      // 批量放置拖动：沿路径逐格放，绝不落到平移分支
+      const batch = batchRef.current
+      if (batch?.active) {
+        const c = eventWorld(e)
+        const last = batch.last
+        if (!last || last.x !== c.x || last.y !== c.y) {
+          for (const cell of lineCells(last?.x ?? c.x, last?.y ?? c.y, c.x, c.y)) placeBatchCell(cell)
+          batch.last = c
+        }
+        return
+      }
       const edit = editRef.current
       if (edit) {
         const c = eventWorld(e)
@@ -1554,6 +1662,12 @@ export function GameScreen({
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<HTMLCanvasElement>) => {
+      // 批量放置：松手就退出放置态（与单放一致）
+      if (batchRef.current?.active) {
+        batchRef.current = null
+        exitPlacing()
+        return
+      }
       const press = endBoardPress(e)
       if (editRef.current || !press || !isBoardClick(press, e)) return
       const state = gameRef.current!
@@ -1585,6 +1699,12 @@ export function GameScreen({
         }
         const attempt = tryPlaceTower(state, placingNow, c.x, c.y)
         if (attempt.kind === 'placed') {
+          // T11.11.0：模板塔 —— 刚放下的这座立刻套上选好的模板
+          const tpl = templateForPlaceRef.current
+          if (tpl) {
+            const fresh = state.towers.find((t) => t.cx === c.x && t.cy === c.y)
+            if (fresh) applyTemplateToTower(tpl, fresh.id, true)
+          }
           // 放下就弹出这座塔的信息（紧凑样式，右侧半透明）
           exitPlacing()
           setSelection({ kind: 'tower', x: c.x, y: c.y })
@@ -1811,11 +1931,12 @@ export function GameScreen({
    * 整图导出：本地图里一切和白板不同的东西 —— 地块、污浊、刷怪点、岔口、
    * 矿脉纹样、序锚与初始塔、外加刷怪方案与天潮波批排程。
    */
-  const exportEditor = useCallback(() => {
+  /** 当前草稿的整图包：导出与「投稿工坊」共用同一份 */
+  const buildBundle = useCallback(() => {
     const edit = editRef.current
-    if (!edit) return
+    if (!edit) return null
     const level = findLevel(levelId)
-    const payload = {
+    return {
       format: 'cunxu-map-bundle',
       version: 1,
       exportedAt: new Date().toISOString(),
@@ -1829,6 +1950,12 @@ export function GameScreen({
       plan: spawnPlanRef.current ? JSON.parse(exportPlan(spawnPlanRef.current)) : null,
       schedule: scheduleDraftRef.current ?? loadSchedule(levelId),
     }
+  }, [levelId])
+
+  const exportEditor = useCallback(() => {
+    const payload = buildBundle()
+    if (!payload) return
+    const level = findLevel(levelId)
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
@@ -1838,14 +1965,12 @@ export function GameScreen({
     a.remove()
     URL.revokeObjectURL(url)
     showToast('整图已导出 · 地图 / 刷怪 / 排程')
-  }, [levelId, showToast])
+  }, [buildBundle, levelId, showToast])
 
   /** 整图导入：地图、刷怪方案、排程一起落地，并立刻写盘。 */
-  const importEditor = useCallback(
-    (file: File) => {
-      file
-        .text()
-        .then((text) => {
+  /** 把一份整图包文本落到当前图编（文件导入 / 工坊下载共用） */
+  const applyBundleText = useCallback(
+    (text: string) => {
           const edit = editRef.current
           if (!edit) return
           let raw: unknown
@@ -1878,10 +2003,15 @@ export function GameScreen({
           syncEditor()
           showToast(`已导入：${brought.join(' / ')}`)
           reloadRun(true)
-        })
-        .catch(() => showToast('读取文件失败'))
     },
     [levelId, reloadRun, showToast, syncEditor],
+  )
+
+  const importEditor = useCallback(
+    (file: File) => {
+      file.text().then((text) => applyBundleText(text)).catch(() => showToast('读取文件失败'))
+    },
+    [applyBundleText, showToast],
   )
 
   const setBrush = useCallback((brush: BrushId) => {
@@ -2321,6 +2451,16 @@ export function GameScreen({
       if (e.key === 'Escape') {
         // T5 A2：命令条 > 暂停弹窗 > 放置态 > 打开暂停；T6.1 物品槽面板最优先
         e.preventDefault()
+        // 图编里展开的窗口（调试中心 / 刷怪控制 / 关卡表）最优先：ESC 只收进引导条
+        if (editRef.current && !panelCollapsed) {
+          setPanelCollapsedAndSave(true)
+          return
+        }
+        // 其次是最上面的「游戏属性控制器」
+        if (editRef.current && tuneApiRef.current?.isOpen()) {
+          tuneApiRef.current.collapse()
+          return
+        }
         if (loadoutTowerIdRef.current !== null) {
           closeLoadout()
           return
@@ -2359,11 +2499,6 @@ export function GameScreen({
             if (!e.repeat) setPaused(!pausedRef.current)
             return
           }
-        }
-        if (e.code === 'KeyT' && !editRef.current && st?.phase === 'running') {
-          e.preventDefault()
-          if (!e.repeat) onUpgrade(true)
-          return
         }
         if (e.key === 'Enter' && !editRef.current && st?.deployPending) {
           e.preventDefault()
@@ -2755,6 +2890,7 @@ export function GameScreen({
 
       {editorUI && !snap.realtime ? (
         <MapEditorBar
+          onTuneApi={(api) => { tuneApiRef.current = api }}
           allowGlobalAttributes={role === 'developer'}
           balance={balance}
           anchor={role === 'developer' ? {
@@ -2781,6 +2917,10 @@ export function GameScreen({
           onFit={fitEditor}
           onExport={exportEditor}
           onImport={importEditor}
+          onWorkshop={() => (WORKSHOP_LOCKED ? showToast(WORKSHOP_LOCK_TEXT) : setWorkshopMode('browse'))}
+          onPublish={() => (WORKSHOP_LOCKED
+            ? showToast(WORKSHOP_LOCK_TEXT)
+            : (setWorkshopBundle(buildBundle()), setWorkshopMode('publish')))}
           onCancel={finishEditor}
           onDone={finishEditor}
           panel={{
@@ -2879,6 +3019,28 @@ export function GameScreen({
           onApply={finishEditor}
           onScheduleDraft={(schedule) => { scheduleDraftRef.current = schedule }}
           onTitlePreview={(cue) => setTitlePreview({ id: ++titleId.current, cue })}
+        />
+      ) : null}
+
+      {/* T11.11.0：长按 T 的模板盘（选中塔 / 放塔态都能用）。升级树面板开着时让位给面板里那份。 */}
+      <TemplateWheel
+        table={PARTS6}
+        disabled={!!editorUI || !!loadoutTowerId || pauseModal || !!result}
+        onConfirm={onTemplateConfirmed}
+        onTap={() => {
+          const st = gameRef.current
+          if (!editRef.current && st?.phase === 'running') onUpgrade(true)
+        }}
+      />
+
+      {editorUI && workshopMode ? (
+        <WorkshopPanel
+          mode={workshopMode}
+          bundle={workshopBundle}
+          defaultAuthor=""
+          onClose={() => setWorkshopMode(null)}
+          onApply={(text) => applyBundleText(text)}
+          onToast={showToast}
         />
       ) : null}
 
@@ -3007,6 +3169,7 @@ export function GameScreen({
               }
               return r
             }}
+            onApplyTemplate={(entry) => { applyTemplateToTower(entry, loadoutTower.id) }}
             onLevelUp={() => {
               const r = upgradeTowerLevel(gameRef.current!, loadoutTower.id)
               if (r.ok) setSnap(makeSnapshot(gameRef.current!))

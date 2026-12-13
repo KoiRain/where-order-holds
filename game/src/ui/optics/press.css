@@ -1,0 +1,72 @@
+/* Dispatch desk. A dark binding holds a lithographic field plate and a detachable work order. */
+.press-home {
+  --ink:#172824; --stock:#e4e4d3; --red:#903446; --edge:#a4ada0;
+  height:100%; overflow:auto; box-sizing:border-box; display:grid;
+  grid-template-rows:auto minmax(min-content,1fr) auto; padding:0 clamp(14px,3.4vw,68px);
+  color:#edf0e3; background:#192623;
+  font-family:'Microsoft YaHei','PingFang SC',sans-serif;
+}
+.press-home *, .atlas-folio * { box-sizing:border-box; }
+.press-mast,.press-imprint { display:flex; gap:14px; align-items:center; }
+.press-mast { min-height:64px; border-bottom:1px solid #74847b; }
+.press-mast strong { font-size:16px; letter-spacing:.22em; }
+.press-mast [lang],.press-home small,.press-home kbd,.press-imprint,.atlas-folio>small,.dispatch-code small {font:600 11px/1.4 Consolas,'Microsoft YaHei',monospace;letter-spacing:.12em;}
+.press-emblem { width:30px;height:30px;display:grid;place-items:center;background:#dce7d9;color:var(--ink);font:bold 26px/1 Georgia;transform:skewX(-10deg); }
+.press-mast nav { margin-left:auto; display:flex; gap:6px; }
+.press-mast button { padding:8px 16px; min-height:40px; background:none; color:inherit; border:1px solid #7e9286; }
+.press-home button {cursor:pointer; font-family:inherit; border-radius:0; }
+.press-home button:focus-visible,.atlas-folio button:focus-visible,.register-index button:focus-visible {outline:3px solid #ac4658; outline-offset:-4px;}
+.press-spread { align-self:center; display:grid;grid-template-columns:30px minmax(0,1fr) minmax(235px,26%); width:100%; min-height:clamp(380px,70dvh,840px); margin:20px 0; color:var(--ink); background:var(--stock); box-shadow:0 7px 0 #0e1c18,0 16px 32px #070e0b66; }
+.press-spine { padding:18px 4px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; border-right:1px solid #9aa59a;background:#c3cabb; }
+.press-spine b {font:italic 19px Georgia;} .press-spine span{writing-mode:vertical-rl; font:10px Consolas,monospace;letter-spacing:.22em;}
+.press-spine i{ width:10px;height:44px;background:repeating-linear-gradient(0deg,var(--ink) 0 2px,transparent 2px 5px); }
+.press-plate {isolation:isolate;position:relative;overflow:hidden;min-height:330px;background:linear-gradient(90deg,#bec5b760,transparent 5%),repeating-linear-gradient(0deg,#44594e09 0 1px,transparent 1px 4px),var(--stock);}
+.press-caption {position:absolute; inset:18px 4% auto;display:flex;justify-content:space-between;align-items:center;border-top:3px double #62796b;padding-top:8px;}
+.press-caption span{font-size:13px;font-weight:750;letter-spacing:.22em;}
+.press-engraving {position:absolute;inset:9% -4% 4% auto;width:94%;height:85%;pointer-events:none;}
+.press-inscription { position:absolute;left:4%;bottom:6%; }
+.press-inscription h1 {margin:0; font:900 clamp(54px,7.4vw,125px)/.98 'SimSun','Songti SC',serif;letter-spacing:-.08em;color:#182922;}
+.press-inscription h1 span{color:var(--red);font-size:.50em;} .press-inscription p {margin:16px 0 0;font:600 clamp(12px,1.1vw,17px)/1.5 'SimSun',serif;letter-spacing:.08em;}
+.press-docket {display:flex;flex-direction:column; min-width:0; padding:clamp(16px,2vw,38px);border-inline-start:2px dashed #9b9f90; background:#f1eee0; }
+.press-ticket-head { display:flex;align-items:center;justify-content:space-between; border-bottom:3px solid var(--ink);padding-bottom:10px; }
+.press-ticket-head>span{font-size:22px;}
+.press-mission { margin:auto 0; padding:clamp(15px,4vh,60px) 0; }
+.press-mission>span {color:var(--red);font-weight:750;letter-spacing:.14em;} .press-mission b {display:block;font:700 clamp(32px,4.6vw,75px)/1.1 Consolas,monospace;letter-spacing:-.08em;margin:8px 0;}
+.press-mission h2 {margin:0;font-size:clamp(19px,2.2vw,40px);overflow-wrap:anywhere;} .press-mission p {margin:7px 0 0;color:#44594f;font-size:13px;}
+.press-register>div:first-child,.press-actions button {display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.press-register {font-size:13px;} .press-strips {display:flex;gap:3px;margin:7px 0 16px;} .press-strips i{height:4px;background:#b8bcae;}.press-strips [data-cleared='true']{background:#447169;}
+.press-actions {display:grid;gap:6px;}.press-actions button {min-height:44px;border:1px solid #86958a;background:none;padding:9px 12px;color:var(--ink);font-weight:700;text-align:left;}
+.press-actions .press-issue {min-height:52px;border:0;border-bottom:4px solid #632432;color:#fff6e9;background:#913748;}
+.press-actions .press-issue:active {transform:translateY(2px);border-bottom-width:2px;} .press-home button:hover {filter:brightness(1.08);text-decoration:underline;text-underline-offset:4px;}
+.press-imprint {min-height:34px;justify-content:space-between;color:#c2cec4;font-weight:400;}.press-imprint i{height:1px; flex:1; background:#607468;}
+@media(max-width:740px){.press-mast{min-height:52px;gap:8px;}.press-mast [lang]{display:none;}.press-spread{grid-template-columns:18px 1fr;grid-template-rows:auto auto;min-height:0;margin:12px 0;}.press-spine{grid-row:1/3;}.press-plate{min-height:clamp(230px,40dvh,400px);}.press-docket{grid-column:2;display:grid;grid-template-columns:minmax(0,1fr) minmax(128px,.85fr);gap:10px 18px;border-inline:0;border-top:2px dashed #9b9f90;padding:14px;}.press-ticket-head{grid-column:1/-1;padding-bottom:2px;}.press-mission{padding:0;}.press-mission b{font-size:28px;}.press-register{grid-column:1;}.press-actions{grid-column:2;grid-row:2/4;align-content:center;}.press-engraving{width:85%;right:-8%;}.press-mast button{min-height:44px;padding-inline:10px;}}
+@media(prefers-reduced-motion:no-preference){.press-docket{animation:issue-sheet 280ms ease-out both;}@keyframes issue-sheet{from{opacity:.4;transform:translateX(9px)}to{opacity:1;transform:none}}}
+/* The map is the viewport; the paper index owns selection, not the camera. */
+.atlas-bar,.atlas-folio { z-index:3; position:absolute; text-shadow:none; }
+.atlas-bar { inset:0 0 auto; padding:8px clamp(12px,3vw,48px); min-height:52px; display:flex; justify-content:space-between; align-items:center; gap:10px; background:#1a2b29; border-bottom:2px solid #88998b; }
+.atlas-folio { --sheet:#e4e4d3; left:clamp(12px,2vw,36px); top:72px; width:clamp(186px,20vw,300px); max-height:calc(100% - 165px); overflow:auto; padding:16px; border-left:5px solid #a73648; background:var(--sheet); color:#21302a; box-shadow:4px 4px #101e1bd9; }
+.atlas-folio :is(h1,p){margin:3px 0}.atlas-folio>p{font-size:12px}.atlas-folio h1{font:800 clamp(20px,2.2vw,39px)/1.12 'SimSun',serif;}
+.atlas-folio .survey-sectors {position:static;translate:none;display:flex;flex-direction:row;flex-wrap:wrap;gap:3px;margin:12px 0;max-height:none;}
+.atlas-folio button{border:1px solid #909a90; background:transparent; color:#253b32;font:inherit;cursor:pointer;}
+.atlas-folio .survey-sectors button{font-size:12px;gap:4px;padding:4px 6px;min-height:34px;box-shadow:none;}
+.atlas-folio .survey-sectors button small{color:inherit;}.atlas-folio .survey-sectors [aria-current='true']{background:#324b40;color:#fff;}
+.atlas-register{display:grid;gap:0;}.atlas-register>b{font-size:12px;border-block:1px solid #596e61;padding:5px 0;}
+.atlas-register button{display:grid;grid-template-columns:auto 1fr auto;gap:6px;align-items:center;min-height:38px;border-width:0 0 1px;text-align:left;font-size:13px;}.atlas-register button[aria-pressed=true]{background:#c6d3c4;}.atlas-register small{font-size:10px;}
+.flight-deck[data-scene=select] .telemetry-rail,.flight-deck[data-scene=select] .telemetry-stream{display:none;}
+.sector-survey .survey-footer{z-index:2;background:#152222ed;padding:8px 12px;border-block-start:1px solid #798e84;}
+/* System settings: a persistent directory and an independently scrolling leaf. */
+.sh-settings.sh-modal {display:grid;grid-template-columns:minmax(115px,20%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;width:min(880px,100%);height:min(570px,92dvh);}
+.sh-settings .sh-modal-head,.sh-settings .sh-modal-foot{grid-column:1/-1;}
+.sh-settings .register-index {display:flex;flex-direction:column;gap:2px;overflow:auto;min-height:0;background:#dee1d1;padding:12px 5px;}
+.register-index button {text-align:left;display:flex;gap:6px;align-items:baseline;padding:12px 7px; min-height:42px;color:#253c31;border:0;border-bottom:1px solid #a5b4a6;background:none;font-size:14px;}
+.register-index button[aria-current]{color:#fff;background:#354d44;}.register-index small{font:10px Consolas,monospace;}
+.sh-settings [hidden]{display:none!important;}.sh-settings .sh-modal-body{min-width:0;background:#18231f;}
+.dispatch-layer {padding:0;place-items:stretch end;background:#121f1b66;}
+.dispatch-layer .sh-detail{width:min(620px,92vw);height:100%;max-height:100dvh;border:0;border-left:6px solid #a5afa2;background:#182722;}
+.dispatch-layer .sh-detail-head{display:grid;align-content:center;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;}
+.dispatch-code {grid-row:1/4;border-right:1px solid #829187;padding-right:16px;display:grid;align-content:center;}
+.dispatch-code b{font:bold clamp(30px,3vw,52px)/1.1 Consolas,monospace;letter-spacing:-.07em;}
+.dispatch-layer .sh-modal-body {flex:1;}.dispatch-layer .sh-modal-foot{background:#26372e;}
+@media(max-width:700px){.atlas-folio{top:auto;bottom:8px;left:8px;right:8px;width:auto;max-height:33%;padding:8px;}.atlas-folio>small,.atlas-folio>p,.atlas-register>b{display:none;}.atlas-folio h1{font-size:17px;}.atlas-folio .survey-sectors{margin:4px 0;}.atlas-register{display:flex;overflow:auto;}.atlas-register button{flex:none;padding:4px 7px;min-height:44px;}.sector-survey .survey-footer{left:6px;right:6px;top:56px;bottom:auto;}.sector-survey .survey-footer>span{display:none;}.atlas-bar{padding:4px 9px;}.atlas-bar button{min-height:44px;}.sh-settings.sh-modal{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;}.sh-settings .register-index{flex-direction:row;flex-wrap:nowrap;padding:3px;}.register-index button{flex:none;align-items:center;padding:6px;}.register-index small{display:none;}.dispatch-layer .sh-detail{width:min(100%,620px);}}
+@media(max-height:440px) and (min-width:701px){.atlas-folio{top:56px;max-height:calc(100% - 108px);}.atlas-folio h1{font-size:18px;}}
+

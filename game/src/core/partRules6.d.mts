@@ -1,6 +1,16 @@
 import type { Assemble, Axis, Part6, TowerType } from './part6'
 export type TechRole = 'innovation' | 'extension' | 'terminal'
 export const TECH_ROLES: Readonly<Record<TechRole, string>>
+export type StageId = '目标' | '瞄准' | '开火' | '装填' | '发射' | '飞行' | '命中' | '生效' | '残留'
+export type OwnerAxis = 'platform' | 'power' | 'carrier'
+export const STAGE_OWNER: Readonly<Record<StageId, OwnerAxis>>
+export const STAGE_LABEL: Readonly<Record<StageId, string>>
+export const STAGE_ORDER: readonly StageId[]
+export const MECH_AXIS: Readonly<Record<string, OwnerAxis | null>>
+export function mechanismOwnershipIssues(axes: readonly string[], mechanisms: readonly string[]): { mech: string; owner: OwnerAxis }[]
+export function stageOwnershipIssues(part: { axes?: readonly string[]; axis?: string; effects?: Record<string, unknown>; effects2?: Record<string, unknown> }): { stage: StageId; owner: OwnerAxis; field: string }[]
+export function axesWithOwners(part: { axes?: readonly string[]; axis?: string; effects?: Record<string, unknown>; effects2?: Record<string, unknown> }): OwnerAxis[]
+export function stageSaidValue(value: unknown): boolean
 export function techRoleOf(part: Part6): TechRole | undefined
 export function techRoleError(part: Part6, required?: boolean): string
 export type RootPath = 'p' | 'w' | 'c'

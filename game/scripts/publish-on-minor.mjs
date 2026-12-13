@@ -5,8 +5,27 @@ import { basename, dirname, join } from 'node:path'
 
 const gitEnv = { ...process.env }
 for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE', 'GIT_PREFIX', 'GIT_COMMON_DIR']) delete gitEnv[key]
-const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', env: gitEnv }).trim()
-const run = (args, options = {}) => execFileSync('git', args, {
+// 这台机器 PATH 上的 git 是 MSYS2 版（/ucrt64/bin/git），Node 直接 spawn 会 EPERM；
+// 换成 Git for Windows 的 git.exe 才能跑。先探一遍，别让发布静默失败。
+function resolveGit() {
+  const candidates = [process.env.CUNXU_GIT, 'git']
+  if (process.platform === 'win32') {
+    candidates.push('C:/Program Files/Git/cmd/git.exe', 'C:/Program Files (x86)/Git/cmd/git.exe')
+  }
+  for (const candidate of candidates) {
+    if (!candidate) continue
+    try {
+      execFileSync(candidate, ['--version'], { stdio: 'ignore', env: gitEnv })
+      return candidate
+    } catch { /* 换下一个 */ }
+  }
+  throw new Error('找不到能被 Node 调用的 git（可用 CUNXU_GIT 指定 git.exe 路径）')
+}
+const git = resolveGit()
+const repoRoot = execFileSync(git, ['rev-parse', '--show-toplevel'], { encoding: 'utf8', env: gitEnv }).trim()
+// 这台机器取不到 CRL，schannel 的吊销检查会把 HTTPS 直接打回（CRYPT_E_NO_REVOCATION_CHECK）。
+// 只对发布用的这几条命令关掉吊销检查；链校验仍由系统根证书保证。
+const run = (args, options = {}) => execFileSync(git, ['-c', 'http.schannelCheckRevoke=false', ...args], {
   cwd: repoRoot,
   encoding: 'utf8',
   stdio: ['ignore', 'pipe', 'pipe'],
@@ -86,7 +105,7 @@ try {
     'game/data/game-data.json', 'game/public', 'game/scripts', 'game/src', 'game/tests', 'game/dist',
   ]
   const selectedPaths = allowed.filter((path) => sourcePaths.some((file) => file === path || file.startsWith(`${path}/`)))
-  execFileSync('git', ['restore', `--source=${sourceCommit}`, '--worktree', '--', ...selectedPaths], { cwd: worktree, stdio: 'inherit', env: gitEnv })
+  execFileSync(git, ['restore', `--source=${sourceCommit}`, '--worktree', '--', ...selectedPaths], { cwd: worktree, stdio: 'inherit', env: gitEnv })
 
   const distRoot = join(worktree, 'game/dist')
   for (const entry of readdirSync(distRoot)) {

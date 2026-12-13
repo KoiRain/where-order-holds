@@ -1,5 +1,7 @@
 // T9.6 面板 —— 界面就是 T9.5.4 那一版，没有重写：
-//   塔心在中间、平台/动力/载体三支扇形放射、拖拽平移、滚轮缩放、双击复位、
+//   塔心在中间、平台/动力/载体三支扇形放射、拖拽平移、Ctrl+滚轮缩放、双击复位、
+//   T11.11.0：WASD=拖动视图、滚轮=同列上下、Shift+滚轮=换列、Tab+滚轮=宿主↔附槽、
+//            长按 T=八分模板盘（短按 T 仍是模板列表）、Shift+数字=翻页、
 //   WASD 按屏幕方向切槽、数字键选槽/选候选、回车装件、Q 升级、0 或 Ctrl+S 存模板、
 //   点塔心进模板、连线流光、装件爆发。
 //
@@ -13,10 +15,13 @@ import { starOf } from '../../core/part6'
 import { getTunablesRev, tunedPartTable } from '../../core/tunables'
 import { partCost6, showCost6, PART_RESOURCES, type PartCost, type PartStock } from '../../core/partStock6'
 import { ROOT_NAME } from '../../core/assemble6'
-import { requiredPartLevel } from '../../core/partRules6.mjs'
+import { mechanismOwnershipIssues, requiredPartLevel } from '../../core/partRules6.mjs'
+import { effectiveMechanisms } from '../../core/partEffects6.mjs'
 import { VIEW_H, VIEW_W, layout6 } from './layout6'
 import { Thumb } from './TowerStrip'
 import { play, playEquip } from '../../audio/sfx'
+import type { LibraryTemplate } from '../../save/portableTemplates'
+import { TemplateWheel } from './TemplateWheel'
 
 interface Props {
   asm: Assemble
@@ -37,6 +42,8 @@ interface Props {
   templatePanel(saving: boolean, dismiss: () => void): ReactNode
   stock6?: PartStock
   wallet: PartCost
+  /** T11.11.0：模板盘确认后，把整棵模板套到当前这座塔（由 GameScreen 执行校验与扣费） */
+  onApplyTemplate?(entry: LibraryTemplate): void
   onPlace(path: string, partId: string | null): { asm: Assemble; errors: string[] }
   onLevelUp(): { ok: boolean; reason: string }
   onClose(): void
@@ -159,6 +166,7 @@ export function LoadoutPanel6({
   onPlace,
   onLevelUp,
   onClose,
+  onApplyTemplate,
 }: Props) {
   const [tab, setTab] = useState<string | null>(null)
   const [page, setPage] = useState(0)
@@ -201,6 +209,9 @@ export function LoadoutPanel6({
   // T10.1：口数 / 附槽数 / 星级可能被游戏属性控制器覆盖；面板展示与判定读同一份
   const parts = useMemo(() => new Map(tunedPartTable(table).parts.map(p => [p.id, p])), [table, tuneRev])
 
+  // 模板盘开着时，面板自己的快捷键全让路
+  const [wheelOpen, setWheelOpen] = useState(false)
+
   const close = (): void => {
     if (closing) return
     setClosing(true)
@@ -228,19 +239,7 @@ export function LoadoutPanel6({
   }
   useLayoutEffect(applyView, [tab, rev, fit])
 
-  // 原生非 passive 滚轮：preventDefault 才拦得住浏览器缩放
-  useEffect(() => {
-    const el = wheelRef.current
-    if (!el) return
-    const onWheel = (e: WheelEvent): void => {
-      e.preventDefault()
-      e.stopPropagation()
-      zoomRef.current = Math.max(0.55, Math.min(2.2, zoomRef.current * (e.deltaY < 0 ? 1.08 : 1 / 1.08)))
-      applyView()
-    }
-    el.addEventListener('wheel', onWheel, { passive: false })
-    return () => el.removeEventListener('wheel', onWheel)
-  })
+  // 滚轮监听挪到 attachCount 之后（导航要用到附槽数），见下方「T11.11.0 滚轮导航」
 
   // ---- 附槽：一个宿主右边只摆一格，Tab 进、A/D 左右翻 ----
   const attachCount = useMemo(() => {
@@ -248,6 +247,99 @@ export function LoadoutPanel6({
     for (const a of layout.attach) m.set(a.host, a.count)
     return m
   }, [layout])
+
+  // ---------------------------------------------------------------- T11.11.0 导航
+  // 键位（Terry 定）：
+  //   WASD        = 左键拖动（移动视图）
+  //   滚轮        = 在「一列」里上下走；上下是**绝对屏幕上下**，跟枝往哪边长无关；
+  //                 到岔口优先走绝对靠左的那一支
+  //   Shift+滚轮  = 换列（同父兄弟按顺时针轮转）；没有同级就往内圈退一级
+  //   Tab+滚轮    = 宿主节点 ↔ 附槽 1..N 轮转（向上：节点、附1、附2…）
+  //   Ctrl+滚轮   = 缩放
+  //   1-9         = 选候选件 / 选槽        Shift+1-9 = 翻到第 N 页
+  const navRef = useRef({ tab, layout, attachCount })
+  navRef.current = { tab, layout, attachCount }
+
+  const parentPathOf = (path: string): string | null => {
+    if (path.includes('#')) return path.split('#')[0]!
+    if (path.includes('/')) return path.slice(0, path.lastIndexOf('/'))
+    return ['p', 'w', 'c'].includes(path) ? 'tower' : null
+  }
+
+  /** 滚轮：沿当前这一列上下走一格 */
+  const stepColumn = (dir: -1 | 1): void => {
+    const { tab: cur, layout: lay } = navRef.current
+    const tree = lay.nodes.filter((n) => n.kind !== 'tower')
+    if (!cur) {
+      const first = tree.find((n) => n.path === 'p') ?? tree[0]
+      if (first) selectNode(first.path)
+      return
+    }
+    const host = cur.includes('#') ? cur.split('#')[0]! : cur
+    const from = tree.find((n) => n.path === host)
+    if (!from) return
+    const kids = tree.filter((n) => parentPathOf(n.path) === host)
+    const parent = ['p', 'w', 'c'].includes(host) ? null : tree.find((n) => n.path === parentPathOf(host))
+    const ahead = [...kids, ...(parent ? [parent] : [])].filter((n) => (dir < 0 ? n.y < from.y - 1 : n.y > from.y + 1))
+    if (!ahead.length) return
+    // 最近的一格优先；同一档高度里有岔口时，先走绝对靠左的那一支
+    const bucket = (n: { y: number }): number => Math.round(Math.abs(n.y - from.y) / 24)
+    ahead.sort((a, b) => bucket(a) - bucket(b) || a.x - b.x)
+    selectNode(ahead[0]!.path)
+  }
+
+  /** Shift+滚轮：换列（同父兄弟顺时针轮转；没有同级就往内圈退一级） */
+  const stepSibling = (dir: -1 | 1): void => {
+    const { tab: cur, layout: lay } = navRef.current
+    const tree = lay.nodes.filter((n) => n.kind !== 'tower')
+    if (!cur) return
+    const host = cur.includes('#') ? cur.split('#')[0]! : cur
+    const parent = parentPathOf(host)
+    const angle = (n: { x: number; y: number }): number => (Math.atan2(n.y, n.x) * 180) / Math.PI
+    const sibs = tree.filter((n) => parentPathOf(n.path) === parent).sort((a, b) => angle(a) - angle(b))
+    if (sibs.length > 1) {
+      const i = sibs.findIndex((n) => n.path === host)
+      const next = sibs[(i + (dir > 0 ? 1 : -1) + sibs.length) % sibs.length]
+      if (next) selectNode(next.path)
+      return
+    }
+    const up = tree.find((n) => n.path === parent)
+    if (up) selectNode(up.path)
+  }
+
+  /** Tab+滚轮：宿主 ↔ 附槽轮转（0 = 宿主本身，1..N = 第几格附槽） */
+  const stepAttach = (dir: -1 | 1): void => {
+    const { tab: cur, attachCount: counts } = navRef.current
+    if (!cur) return
+    const host = cur.includes('#') ? cur.split('#')[0]! : cur
+    const n = counts.get(host) ?? 0
+    if (n === 0) return
+    const index = cur.includes('#') ? Number(cur.split('#')[1]) + 1 : 0
+    const next = (index + (dir > 0 ? 1 : -1) + (n + 1)) % (n + 1)
+    if (next === 0) selectNode(host)
+    else showAttach(host, next - 1)
+  }
+
+  // 原生非 passive 滚轮：preventDefault 才拦得住浏览器缩放
+  useEffect(() => {
+    const el = wheelRef.current
+    if (!el) return
+    const onWheel = (e: WheelEvent): void => {
+      e.preventDefault()
+      e.stopPropagation()
+      const dir: -1 | 1 = e.deltaY < 0 ? -1 : 1
+      if (e.ctrlKey || e.metaKey) {
+        zoomRef.current = Math.max(0.4, Math.min(2.4, zoomRef.current * (dir < 0 ? 1.08 : 1 / 1.08)))
+        applyView()
+        return
+      }
+      if (tabHeldRef.current) stepAttach(dir)
+      else if (e.shiftKey) stepSibling(dir)
+      else stepColumn(dir)
+    }
+    el.addEventListener('wheel', onWheel, { passive: false })
+    return () => el.removeEventListener('wheel', onWheel)
+  })
 
   const selectNode = (path: string): void => {
     if (path.includes('#')) {
@@ -289,36 +381,6 @@ export function LoadoutPanel6({
   const showAttach = (host: string, i: number): void => {
     const n = attachCount.get(host) ?? 0
     if (n > 0) selectNode(`${host}#${((i % n) + n) % n}`)
-  }
-
-  // ---- WASD：按屏幕方向找最近且有 50° 锥的槽（T9.5.4 的算法，原样保留）----
-  const switchSlot = (dx: number, dy: number): void => {
-    const all: { id: string; x: number; y: number }[] = [
-      ...layout.nodes.map((n) => ({ id: n.path, x: n.x, y: n.y })),
-      ...layout.attach.map((a) => ({ id: `${a.host}#${a.index}`, x: a.x, y: a.y })),
-    ]
-    const origin =
-      (tab ? all.find((n) => n.id === tab) : null) ?? all.find((n) => n.id === 'tower') ?? null
-    if (!origin) return
-    let best: { id: string } | null = null
-    let bestDist = Infinity
-    let bestTheta = Infinity
-    for (const n of all) {
-      if (n.id === 'tower' || n.id === tab) continue
-      const vx = n.x - origin.x
-      const vy = n.y - origin.y
-      const len = Math.hypot(vx, vy)
-      if (len < 1) continue
-      const cos = Math.max(-1, Math.min(1, (vx * dx + vy * dy) / len))
-      const theta = (Math.acos(cos) * 180) / Math.PI
-      if (theta > 50) continue
-      if (len < bestDist - 0.001 || (Math.abs(len - bestDist) <= 0.001 && theta < bestTheta)) {
-        best = n
-        bestDist = len
-        bestTheta = theta
-      }
-    }
-    if (best) selectNode(best.id)
   }
 
   // 布局与选槽在同一帧完成，避免树先跳到旧位置。
@@ -440,6 +502,15 @@ export function LoadoutPanel6({
   }, [full, unlockedParts])
   const deadCount = Math.max(0, table.parts.filter(p => !unlockedParts || unlockedParts.has(p.id)).length - usable.size)
   const treeDepth = useMemo(() => full.slots.reduce((m, s) => Math.max(m, s.depth), 0), [full])
+  // T11.10.1：轴↔机制不符的件（口径见 塔防设定/60-弹射塔标准体系.md）
+  const OWN_CN = { platform: '基座', power: '动力', carrier: '载体' } as Record<string, string>
+  const axisMismatch = installedParts
+    .map((part) => {
+      const mechs = Object.keys(effectiveMechanisms(part))
+      const issues = mechanismOwnershipIssues(part.axes ?? [], mechs)
+      return { name: part.name, owners: [...new Set(issues.map((i) => OWN_CN[i.owner] ?? i.owner))] }
+    })
+    .filter((x) => x.owners.length > 0)
   const noPorts = useMemo(() => full.slots.filter((s) => s.kind !== 'attach').every((s) => s.kind === 'root'), [full])
 
   const install = (partId: string | null): void => {
@@ -471,7 +542,7 @@ export function LoadoutPanel6({
   useEffect(() => {
     const onKey = (e: KeyboardEvent): void => {
       const t = e.target as HTMLElement | null
-      if (side === 'templates' || closing) return
+      if (side === 'templates' || closing || wheelOpen) return
       if (e.defaultPrevented || e.isComposing || t?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), .cx-panel')) return
       const openSave = (): void => {
         e.preventDefault()
@@ -484,11 +555,8 @@ export function LoadoutPanel6({
         openSave()
         return
       }
-      if (e.code === 'KeyT' && !e.ctrlKey && !e.metaKey && !e.altKey) {
-        e.preventDefault(); e.stopPropagation()
-        if (!e.repeat) { setSaving(false); setSide('templates') }
-        return
-      }
+      // T 的长按/短按统一交给模板盘：短按仍然打开模板列表，长按调出八分圆盘
+
       if (!e.ctrlKey && !e.metaKey && !e.altKey && ['+','=','-','Home'].includes(e.key)) {
         e.preventDefault(); e.stopPropagation()
         if (e.key === 'Home') { panRef.current = {x:0,y:0}; zoomRef.current = 1 }
@@ -554,10 +622,16 @@ export function LoadoutPanel6({
         selectNode(tab.split('#')[0])
         return
       }
+      // T11.11.0：WASD = 左键拖动（移动视图）。切槽交给滚轮，不再按屏幕方向找槽。
       if (k === 'w' || k === 'a' || k === 's' || k === 'd') {
         e.preventDefault()
         e.stopPropagation()
-        switchSlot(k === 'a' ? -1 : k === 'd' ? 1 : 0, k === 'w' ? -1 : k === 's' ? 1 : 0)
+        const step = e.shiftKey ? 64 : 28
+        panRef.current = {
+          x: Math.max(-240, Math.min(240, panRef.current.x + (k === 'a' ? -step : k === 'd' ? step : 0))),
+          y: Math.max(-200, Math.min(200, panRef.current.y + (k === 'w' ? -step : k === 's' ? step : 0))),
+        }
+        applyView()
         return
       }
       if (tabSlot && !e.ctrlKey && !e.altKey && !e.metaKey && (e.key === '·' || e.key === '`' || e.key === '~' || e.code === 'Backquote')) {
@@ -580,6 +654,17 @@ export function LoadoutPanel6({
         const next = index < 0 ? (delta > 0 ? 0 : visible.length - 1)
           : (index + delta + visible.length) % visible.length
         preview(visible[next].part.id)
+        return
+      }
+      // Shift+数字：直接翻到第 N 页（数字选定 / 空格确定照旧，多页切换加在 Shift 上）
+      if (e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && /^Digit[1-9]$/.test(e.code) && tabSlot) {
+        e.preventDefault()
+        e.stopPropagation()
+        const target = Math.min(pageCount - 1, Number(e.code.slice(5)) - 1)
+        if (target !== shownPage) {
+          setPage(target)
+          preview(null)
+        }
         return
       }
       const n = Number(e.key)
@@ -927,6 +1012,12 @@ export function LoadoutPanel6({
                 树深 第 {treeDepth} 层 · 上限 第 {maxDepth} 层 · 能装 {usable.size} 件
                 <span className={deadCount > 0 ? 'is-dead' : undefined}> · 装不进去 {deadCount} 件</span>
               </p>
+              {axisMismatch.length > 0 ? (
+                <p className="lo4-warn">
+                  轴段不符：{axisMismatch.map((x) => `${x.name}（${x.owners.join('/')}）`).join('、')}
+                  {' '}—— 这几件带的机制不属于它标的轴，回构造台补轴后重新同步。
+                </p>
+              ) : null}
               {noPorts ? (
                 <p className="lo4-warn">
                   三个根都是封口件（0 口）—— 树上没有可接的口，树不会再往下长。
@@ -937,7 +1028,7 @@ export function LoadoutPanel6({
               ) : null}
               {msg ? <p className="lo4-msg">{msg}</p> : null}
               <p className="lo4-tip">
-                T / 点中央塔：套用模板 · 点槽：换件 · Tab：进附槽（Tab+D/A 翻）· A：回宿主 · WASD：切槽 · 滚轮 / ±：缩放 · Shift+方向键：平移 · 双击 / Home：复位
+                滚轮：同列上下 · Shift+滚轮：换列 · Tab+滚轮：宿主↔附槽 · Ctrl+滚轮 / ±：缩放 · WASD：拖动视图 · 数字：选件 · Shift+数字：翻页 · 空格：装上 · 长按 T：模板盘（短按 T：模板列表）· Q：升级
               </p>
             </div>
           )}
@@ -946,6 +1037,13 @@ export function LoadoutPanel6({
           if (startWithTemplates) onClose()
           else { setSide('info'); setSaving(false) }
         })}
+        <TemplateWheel
+          table={table}
+          disabled={side === 'templates' || closing}
+          onOpenChange={setWheelOpen}
+          onTap={() => { setSaving(false); setSide('templates') }}
+          onConfirm={(entry) => onApplyTemplate?.(entry)}
+        />
       </div>
     </div>
   )

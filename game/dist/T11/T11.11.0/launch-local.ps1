@@ -1,7 +1,40 @@
+﻿param(
+  [switch]$SimulateNoNode,   # 自测：当作这台机器没有 Node
+  [switch]$DryRun            # 自测：只打印，不真的开浏览器
+)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $base = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location -LiteralPath $base
+
+# 拿不到运行环境时，直接用包里的单文件版：不需要 Node、不需要联网，存档在浏览器里。
+function Find-OfflineBundle {
+  $bundles = @(Get-ChildItem -LiteralPath $base -Filter '*.html' -File -ErrorAction SilentlyContinue |
+    Where-Object { $_.Name -like '存序无终*' } | Sort-Object Name -Descending)
+  if ($bundles.Count -gt 0) { return $bundles[0] }
+  return $null
+}
+
+function Open-OfflineBundle([string]$Reason) {
+  $bundle = Find-OfflineBundle
+  Write-Host ''
+  Write-Host '本地服务版需要 Node.js 20+，这台机器现在找不到。' -ForegroundColor Yellow
+  if ($Reason) { Write-Host "原因：$Reason" -ForegroundColor DarkGray }
+  Write-Host ''
+  Write-Host '三条出路，任选一条：' -ForegroundColor Cyan
+  Write-Host '  1) 装 Node.js 20 以上（https://nodejs.org/zh-cn/download），装完重开本文件；'
+  Write-Host '  2) 把 node.exe 放到本文件夹里（或让它出现在系统 PATH），20 以上；'
+  Write-Host '  3) 直接用单文件版：不需要环境、不需要联网，进度存在浏览器里。'
+  if ($bundle) {
+    Write-Host ''
+    Write-Host "已用单文件版启动：$($bundle.Name)" -ForegroundColor Green
+    if (-not $DryRun) { Start-Process -FilePath $bundle.FullName }
+  } else {
+    Write-Host ''
+    Write-Host '这个文件夹里没有单文件版。把 存序无终-<版本>.html 和它放在一起，就能离线玩。' -ForegroundColor Yellow
+  }
+  Write-Host ''
+}
 
 function Get-CompatibleNodeVersion([string]$Path) {
   if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
@@ -61,18 +94,30 @@ function Install-CachedNode([string]$Root, [string]$Architecture) {
     $cached = Find-CachedNode $Root $Architecture
     if ($cached) { return $cached }
 
-    Write-Host "No Node.js 20+ runtime found. Downloading the official Windows $Architecture LTS runtime..." -ForegroundColor Cyan
+    # 下载源：默认官方；旁边放一行 node-mirror.txt（或设 CUNXU_NODE_MIRROR）就用镜像。
+    # 校验仍走同一来源的 SHASUMS256.txt，并在输出里写明用的是哪个源。
+    $distBase = $env:CUNXU_NODE_MIRROR
+    if (-not $distBase) {
+      $mirrorFile = Join-Path $base 'node-mirror.txt'
+      if (Test-Path -LiteralPath $mirrorFile -PathType Leaf) {
+        $distBase = (Get-Content -LiteralPath $mirrorFile -TotalCount 1).Trim()
+      }
+    }
+    if (-not $distBase) { $distBase = 'https://nodejs.org/dist' }
+    $distBase = $distBase.TrimEnd('/')
+    Write-Host "没有找到 Node.js 20+ 运行环境，正在下载 Windows $Architecture 版…" -ForegroundColor Cyan
+    Write-Host "下载源：$distBase" -ForegroundColor DarkGray
     [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
-    $index = Invoke-RestMethod -Uri 'https://nodejs.org/dist/index.json' -TimeoutSec 60
+    $index = Invoke-RestMethod -Uri "$distBase/index.json" -TimeoutSec 60
     $release = $index |
       Where-Object { $_.lts -and $_.version -match '^v\d+\.\d+\.\d+$' -and ($_.files -contains "win-$Architecture-zip") } |
       Sort-Object { [version]($_.version.TrimStart('v')) } -Descending |
       Select-Object -First 1
-    if (-not $release) { throw "Node.js has no LTS Windows $Architecture archive in its official release index." }
+    if (-not $release) { throw "下载源里没有 Windows $Architecture 的 LTS 包（$distBase）" }
 
     $folderName = "node-$($release.version)-win-$Architecture"
     $archiveName = "$folderName.zip"
-    $releaseUrl = "https://nodejs.org/dist/$($release.version)"
+    $releaseUrl = "$distBase/$($release.version)"
     $tempRoot = [IO.Path]::GetFullPath((Join-Path $Root ('download-' + [guid]::NewGuid().ToString('N'))))
     $rootPrefix = [IO.Path]::GetFullPath($Root).TrimEnd('\') + '\'
     if (-not $tempRoot.StartsWith($rootPrefix, [StringComparison]::OrdinalIgnoreCase)) { throw 'Invalid runtime staging path.' }
@@ -123,6 +168,9 @@ if (-not (Get-CompatibleNodeVersion $nodePath)) {
   }
 }
 
+# 自测：直接当作"这台机器没有 Node、也下不下来"，走离线兜底
+if ($SimulateNoNode) { Open-OfflineBundle '（自测）按没有 Node 处理'; exit 0 }
+
 if (-not $nodePath) {
   $architecture = Get-WindowsNodeArchitecture
   # Keep older portable copies working, but do not download another full runtime beside every release.
@@ -132,12 +180,20 @@ if (-not $nodePath) {
     if (-not $appData) { throw 'Unable to locate the local Windows user cache.' }
     $sharedRoot = Join-Path $appData 'WhereOrderHolds\runtime'
     $nodePath = Find-CachedNode $sharedRoot $architecture
-    if (-not $nodePath) { $nodePath = Install-CachedNode $sharedRoot $architecture }
+    if (-not $nodePath) {
+      try {
+        $nodePath = Install-CachedNode $sharedRoot $architecture
+      } catch {
+        # 下不下来（没网 / 被墙 / 代理）就退回单文件版，不让黑框只留一行英文报错
+        Open-OfflineBundle "下载运行环境失败：$($_.Exception.Message)"
+        exit 0
+      }
+    }
   }
 }
 
 $version = Get-CompatibleNodeVersion $nodePath
-if (-not $version) { throw 'No compatible Node.js 20+ runtime is available.' }
-Write-Host "Starting game with Node.js $version..."
+if (-not $version) { Open-OfflineBundle '找不到可用的 Node.js 20+' ; exit 0 }
+Write-Host "启动中（Node.js $version）…" -ForegroundColor Cyan
 & $nodePath (Join-Path $base 'serve-local.mjs')
 exit $LASTEXITCODE

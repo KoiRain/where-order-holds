@@ -29,7 +29,7 @@ import type {
   UpgradesData,
 } from '../core/types'
 
-export const VERSION = 'T11.10.0'
+export const VERSION = 'T11.11.0'
 export const REGION = region as unknown as RegionDef
 export const PARTS = parts as unknown as PartsConfig
 /** T8 升级树（旧的 `ITEMS` / `items.json` 已退场） */

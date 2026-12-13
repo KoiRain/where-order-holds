@@ -2,32 +2,60 @@
 // 覆盖：开始 → 选关 → 开局 → 塔条/连放/右键取消 → 空格 → ESC 暂停（冻结/设置/退出）
 //       → 调试模式 → 属性页（改 999 / 防抖写盘 / 重进仍生效 / 新怪 999 / 已改清空）
 //       → 调试模式暂停（退出调试模式 / 挡住调试中心）→ 回对局。
-import puppeteer from 'puppeteer-core'
 import { launchBrowser } from './browser.mjs'
-import { mkdirSync, existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { copyFileSync, mkdirSync, mkdtempSync, existsSync, readFileSync } from 'node:fs'
+import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { randomBytes } from 'node:crypto'
+import { standaloneTarget } from './standalone-target.mjs'
+import { createLocalServer } from './serve-local.mjs'
 
 const EDGE = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe'
-// 允许指向临时构建（不覆盖 Terry 的 dist 回退存档）；
-// 默认仍然是 dist/存序无终.html。
-const file = process.env.CX_STANDALONE
-  ? resolve(process.cwd(), process.env.CX_STANDALONE)
-  : resolve(process.cwd(), 'dist/存序无终.html')
-if (!existsSync(file)) {
-  console.error('找不到单文件版，先跑构建')
-  process.exit(1)
-}
+// 目录版才是玩家实际拿到的东西，而且 `developer.local` 只在目录版里生效：
+// 编辑列表、调试中心这一整套断言都要开发者身份，单文件默认是玩家，走 file:// 必然红。
+// 所以默认起本地服务跑目录版，数据复制到临时目录，检查不写回归档。
+// CX_DEV_URL 指向已在跑的服务器；CX_STANDALONE 仍可强制走单文件（身份断言会失败）。
 const out = resolve(process.cwd(), '.shots')
 mkdirSync(out, { recursive: true })
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+let server = null
+let url
+if (process.env.CX_DEV_URL) {
+  url = process.env.CX_DEV_URL
+} else if (process.env.CX_STANDALONE) {
+  const file = resolve(process.cwd(), process.env.CX_STANDALONE)
+  if (!existsSync(file)) {
+    console.error(`找不到单文件版，先跑构建：${file}`)
+    process.exit(1)
+  }
+  url = pathToFileURL(file).href
+} else {
+  const target = standaloneTarget(process.cwd())
+  const release = resolve(target.folder, target.version)
+  if (!existsSync(join(release, 'index.html'))) {
+    console.error(`找不到目录版，先跑构建：${release}`)
+    process.exit(1)
+  }
+  const proofFile = join(release, 'developer.local')
+  if (!existsSync(proofFile)) {
+    console.error(`目录版缺少 developer.local，无法载入开发者会话：${proofFile}`)
+    process.exit(1)
+  }
+  mkdirSync(resolve(process.cwd(), '.tmp'), { recursive: true })
+  const dataDir = mkdtempSync(resolve(process.cwd(), '.tmp/standalone-check-'))
+  copyFileSync(join(release, 'data/game-data.json'), join(dataDir, 'game-data.json'))
+  const token = randomBytes(24).toString('hex')
+  const proof = readFileSync(proofFile, 'utf8').trim()
+  server = createLocalServer(release, dataDir, { token, proof, connect: (response) => response.end() })
+  await new Promise((ready, fail) => server.once('error', fail).listen(0, '127.0.0.1', ready))
+  url = `http://127.0.0.1:${server.address().port}/?local-files&launcher=${token}`
+}
 const browser = await launchBrowser({
-  executablePath: EDGE,
-  headless: true,
   args: ['--disable-gpu', '--no-sandbox', '--hide-scrollbars'],
   defaultViewport: { width: 1600, height: 1000, deviceScaleFactor: 1 },
 })
+try {
 const page = await browser.newPage()
 const errors = []
 page.on('console', (m) => {
@@ -80,8 +108,12 @@ const enterGame = async () => {
   await page.waitForSelector('.sh-start, .sh-select, .game-canvas', { timeout: 20000 })
   if (await page.$('.game-canvas')) { await ensureDeployed(); return }
   if (!(await page.$('.sh-select'))) await clickText('关卡选择')
-  await clickText('守序')
-  await clickText('开始')
+  if (!(await page.$('.sh-detail'))) {
+    const level = await page.waitForFunction(() => [...document.querySelectorAll('button.sh-level:not(:disabled)')].find(button => button.querySelector('.sh-level-code')?.textContent?.trim() === '0-1'))
+    await level.asElement().click()
+  }
+  const start = await page.waitForSelector('.sh-detail .sh-modal-foot .sh-btn-primary:not(:disabled)', { visible: true })
+  await start.click()
   await page.waitForSelector('.game-canvas', { timeout: 20000 })
   await sleep(600)
   await sleep(1500)
@@ -133,7 +165,7 @@ const gameInfo = () =>
     }
   })
 
-await page.goto(pathToFileURL(file).href, { waitUntil: 'domcontentloaded', timeout: 30000 })
+await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 })
 await page.waitForSelector('body', { timeout: 20000 })
 await sleep(1000)
 await page.screenshot({ path: resolve(out, 't5-01-start.png') })
@@ -150,8 +182,8 @@ await sleep(900)
 // 跑完会清掉 cunxu.levels.v1 并刷新，后面的既有验收看到的是原始关卡书。
 // ==================================================================
 const devBarVisible = () => page.evaluate(() => Boolean(document.querySelector('.sh-dev-bar')))
-const cmdBarVisible = () => page.evaluate(() => Boolean(document.querySelector('.sh-cmd-bar')))
-const cmdBarText = () => page.evaluate(() => document.querySelector('.sh-cmd-bar')?.textContent ?? '')
+const cmdBarVisible = () => page.evaluate(() => Boolean(document.querySelector('.g-cmd')))
+const cmdBarText = () => page.evaluate(() => document.querySelector('.g-cmd')?.textContent ?? '')
 // T11β-c：按 / 浮出可见命令条 → 输入 1 回车
 const pressSlashOne = async () => {
   await page.keyboard.press('/')
@@ -231,8 +263,8 @@ const reloadToSelect = async () => {
 check('T11β-c：选关页初始没有命令条', !(await cmdBarVisible()))
 await page.keyboard.press('/')
 await sleep(180)
-const cmdFocused = await page.evaluate(
-  () => document.activeElement?.classList.contains('sh-cmd-bar-input') ?? false,
+const cmdFocused = await page.evaluate(() =>
+  document.activeElement?.matches('.g-cmd input[aria-label="命令输入"]') ?? false,
 )
 check('T11β-c：按 / 浮出命令条且光标在输入框里', (await cmdBarVisible()) && cmdFocused)
 await page.keyboard.type('abc')
@@ -290,7 +322,10 @@ const addClicked = await page.evaluate(() => {
   return true
 })
 await sleep(500)
-const addTitle = await page.$eval('.sh-detail-title', (e) => e.textContent ?? '').catch(() => '')
+const addTitle = await page.$eval('.sh-detail-title input', (e) => e.value).catch(() => '')
+const autoSelected = await page.$eval('.sh-detail-title input', (e) =>
+  e === document.activeElement && e.selectionStart === 0 && e.selectionEnd === e.value.length,
+).catch(() => false)
 const addSaved = await page.evaluate(() => {
   try {
     return JSON.parse(localStorage.getItem('cunxu.levels.v1') || 'null')
@@ -301,7 +336,7 @@ const addSaved = await page.evaluate(() => {
 check(
   'T11β-d：＋新关卡自动进详情，且是空关卡（无波无潮，emptyMap）',
   addClicked &&
-    addTitle.includes('新关卡') &&
+    addTitle === '新关卡 2' && autoSelected &&
     addSaved?.added?.length === 1 &&
     Array.isArray(addSaved.added[0].spawn) &&
     addSaved.added[0].spawn.length === 0 &&
@@ -311,6 +346,7 @@ check(
 )
 
 // 新关卡直接进详情页，详情页里也能就地改名
+await page.keyboard.press('Escape')
 const detailRename = await page.$('.sh-detail-rename')
 check('T11β-b：详情页有改名入口', Boolean(detailRename))
 if (detailRename) {
@@ -614,7 +650,7 @@ check(
   JSON.stringify(strip),
 )
 
-// ---- 按 1 进放置态 + 连放两座 ----
+// ---- 放置后退出，详情显示；按数字键重新放置并隐藏详情 ----
 await page.keyboard.press('1')
 await sleep(200)
 check('按 1 进入放置态（高亮）', (await page.evaluate(() => document.querySelectorAll('.tower-item.is-on').length)) === 1)
@@ -637,7 +673,7 @@ check(
   gameTower2.includes('资源塔') && gameSpeed2 === 2,
   JSON.stringify({ gameTower2, gameSpeed2 }),
 )
-// 回到 1 号弹射塔，继续后面的连放检查
+// 回到 1 号弹射塔，测试放下一座后的退出与详情
 await page.keyboard.press('1')
 await sleep(200)
 
@@ -646,16 +682,22 @@ const before = await gameInfo()
 if (spot1) {
   await page.mouse.click(spot1.sx, spot1.sy)
   await sleep(300)
-  // 放置态保持，直接点第二格
+  // 放置成功后退出，并显示刚放下的弹射塔详情。
+  await page.waitForFunction(() => document.querySelectorAll('.tower-item.is-on').length === 0)
+  await page.waitForSelector('.g-popup[aria-label*="详情"]')
+  // 再按数字键进入放置态，详情随即隐藏，然后放第二座。
+  await page.keyboard.press('1')
+  await sleep(200)
+  const popupHiddenWhilePlacing = await page.$('.g-popup') === null
   const spot2 = await findCell('build')
   if (spot2) await page.mouse.click(spot2.sx, spot2.sy)
   await sleep(300)
 }
 const afterPlace = await gameInfo()
 check(
-  '连放两座（保持放置态、每座扣造价）',
-  afterPlace.towers === before.towers + 2 && afterPlace.energy === before.energy - 80,
-  JSON.stringify({ before, afterPlace, spot1 }),
+  '放置即退出、详情显隐正确，重新选塔后可再放置',
+  afterPlace.towers === before.towers + 2 && afterPlace.energy === before.energy - 80 && popupHiddenWhilePlacing && (await page.$('.tower-item.is-on')) === null && await page.$('.g-popup[aria-label*="详情"]') !== null,
+  JSON.stringify({ before, afterPlace, spot1, popupHiddenWhilePlacing }),
 )
 
 // ---- 右键取消放置态 + 浏览器菜单被拦 ----
@@ -682,17 +724,23 @@ check(
   JSON.stringify(ctxAfter),
 )
 
-// ---- 空格无功能 ----
+// ---- 空格切换倍速 ----
 await ensureDeployed()   // 万一前面某步把世界重开成潮前，这里补一次
 const t0 = (await gameInfo()).time
+const beforeSpeed = await page.evaluate(() => window.__CX__.state.speedFactor)
 await page.keyboard.press('Space')
 await sleep(300)
 const spaceState = await page.evaluate(() => ({
   pause: document.querySelectorAll('.g-pause').length,
-  placing: document.querySelectorAll('.tower-item.is-on').length,
+  speed: window.__CX__.state.speedFactor,
 }))
 const t1 = (await gameInfo()).time
-check('空格无功能（不暂停、时间照走）', spaceState.pause === 0 && t1 > t0, JSON.stringify({ spaceState, t0, t1 }))
+check('空格轮换倍速（不暂停、时间照走）', spaceState.pause === 0 && t1 > t0 &&
+  spaceState.speed === (beforeSpeed >= 1 && beforeSpeed < 3 && Number.isInteger(beforeSpeed) ? beforeSpeed + 1 : 1),
+  JSON.stringify({ spaceState, beforeSpeed, t0, t1 }))
+await page.keyboard.down('Shift')
+await page.keyboard.press('1')
+await page.keyboard.up('Shift')
 
 // ---- ESC 暂停弹窗 ----
 await page.keyboard.press('Escape')
@@ -1447,16 +1495,11 @@ check(
 await openSpawnAttrsTab()
 await sleep(250)
 const attrs = await page.evaluate(() => ({
-  table: document.querySelectorAll('.bal-table').length,
-  names: [...document.querySelectorAll('.bal-name')].map((e) => e.textContent),
-  inputs: document.querySelectorAll('.bal-row:not(.bal-head) input').length,
-  globalTab: [...document.querySelectorAll('.spawn-tabs-sub button')].some((b) => b.textContent.includes('全局')),
+  guide: !!document.querySelector('.spawn-panel [data-role="attribute-location"]'),
+  duplicates: document.querySelectorAll('.spawn-panel .bal-table').length,
+  globalTab: [...document.querySelectorAll('.spawn-tabs-sub button')].some(b => b.textContent.includes('全局')),
 }))
-check(
-  '属性页：熵体表（每敌种一行 + 5 个数字框 + 全局子页）',
-  attrs.table === 1 && attrs.inputs >= 5 && attrs.globalTab && attrs.names.some((n) => n.includes('絮状杂兵')),
-  JSON.stringify(attrs),
-)
+check('调试参数仍可用，敌种编辑只留在属性控制器', attrs.guide && attrs.duplicates === 0 && attrs.globalTab, JSON.stringify(attrs))
 
 // ---- T11β-c 004：属性 → 本关 → 本关最高等级 ----
 const levelTabClicked = await page.evaluate(() => {
@@ -1516,37 +1559,19 @@ if (levelMaxInput) {
   check('T11β-c：清空本关最高等级 → 回到继承，不残留 maxLevel', !cleared.includes('maxLevel'), cleared.slice(0, 220))
 }
 
-// 切回「熵体」子页：后面的既有用例要改第一个敌种的血量
-await page.evaluate(() => {
-  const btn = [...document.querySelectorAll('.spawn-tabs-sub button')].find((b) =>
-    (b.textContent ?? '').includes('熵体'),
-  )
-  if (btn) btn.click()
-})
-await sleep(250)
-
-const hpInput = await page.$('.bal-row:not(.bal-head) input')
-if (hpInput) {
-  await hpInput.click()
-  await page.keyboard.type('999')
-  // T5.4.0 起 NumField 只在失焦/回车时提交（输入中途一个字都不替用户改）
-  await page.keyboard.press('Enter')
-  await sleep(800)
-  const persisted = await page.evaluate(() => {
-    let raw = null
-    try {
-      raw = localStorage.getItem('cunxu.balance.v1')
-    } catch {
-      raw = null
-    }
-    return { raw }
-  })
-  check(
-    '改属性 → 400ms 防抖写 cunxu.balance.v1',
-    persisted.raw !== null && persisted.raw.includes('999'),
-    JSON.stringify(persisted),
-  )
+const openEnemyAttributes = async () => {
+  await page.evaluate(() => document.querySelector('.tune-nav [data-page-id="attributes"]')?.click())
+  await page.evaluate(() => document.querySelector('[data-attribute-group="enemy"]')?.click())
+  await page.evaluate(() => document.querySelector('.tune-card[data-enemy-id="mote"]')?.click())
+  await page.waitForSelector('[data-role="attribute-page"] [data-field-key="hp"] input')
 }
+const enemyHpInput = '[data-role="attribute-page"] [data-field-key="hp"] input'
+await openEnemyAttributes()
+await page.locator(enemyHpInput).fill('999')
+await page.focus(enemyHpInput)
+await page.keyboard.press('Enter')
+const hpOverride = () => page.evaluate(() => JSON.parse(localStorage.getItem('cunxu.tunables.v1') ?? '{}').enemies?.mote?.hp)
+check('敌人生命改为 999，浏览器存储回读一致', await hpOverride() === 999)
 await page.screenshot({ path: resolve(out, 't5-04-attrs.png') })
 
 // ---- 刷新重进：覆盖层还在、新刷的怪血量确实是 999 ----
@@ -1558,13 +1583,9 @@ await sleep(250)
 await page.keyboard.type('1')
 await page.keyboard.press('Enter')
 await sleep(600)
-await openSpawnAttrsTab()
-await sleep(250)
-const reloaded = await page.evaluate(() => {
-  const first = document.querySelector('.bal-row:not(.bal-head) input')
-  return { shown: first ? first.value : null }
-})
-check('出口重进后属性覆盖仍生效（999）', reloaded.shown === '999', JSON.stringify(reloaded))
+await openEnemyAttributes()
+const reloadedHp = await page.$eval(enemyHpInput, el => el.value)
+check('重进后属性覆盖仍生效（999）', reloadedHp === '999', reloadedHp)
 
 // 用调试命令刷一只，验证出生血量 = 999（调试模式里直接刷，不用退出去）
 const pathCell = await findCell('path')
@@ -1612,33 +1633,9 @@ if (pathCell) {
   check('新刷的熵体血量 = 999', false, '找不到可走格')
 }
 
-// ---- 全部恢复默认（T5.4.0 删掉了「已改」标记，按钮改名为「全部恢复默认」） ----
-await openSpawnAttrsTab()
-await sleep(200)
-// T10.1 起游戏属性控制器里也有一个「全部恢复默认」按钮（且无覆盖时是 disabled），
-// 按文本找会先点到它、旧属性页的按钮根本没被点。这里按属性页的容器精确定位。
-const resetClicked = await page.evaluate(() => {
-  const btn = document.querySelector('.bal-foot button')
-  if (!btn) return false
-  btn.click()
-  return true
-})
-await sleep(500)
-const cleared = await page.evaluate(() => {
-  let raw = null
-  try {
-    raw = localStorage.getItem('cunxu.balance.v1')
-  } catch {
-    raw = null
-  }
-  const first = document.querySelector('.bal-row:not(.bal-head) input')
-  return { raw, shown: first ? first.value : null }
-})
-check(
-  '「全部恢复默认」（输入框回到 64）',
-  resetClicked && (cleared.raw === null || cleared.raw === '') && cleared.shown === '64',
-  JSON.stringify({ ...cleared, resetClicked }),
-)
+await page.evaluate(() => document.querySelector('[data-role="attribute-page"] [data-field-key="hp"] .tune-reset')?.click())
+await page.waitForFunction(() => document.querySelector('[data-role="attribute-page"] [data-field-key="hp"] input')?.value === '64')
+check('恢复单项默认（生命回到 64）', await hpOverride() === undefined)
 
 // ---- 调试模式 ESC：第三个按钮 + 挡住调试中心 ----
 await page.evaluate(() => document.activeElement?.blur?.())
@@ -1672,10 +1669,21 @@ await page.screenshot({ path: resolve(out, 't5-05-back.png') })
 
 // ---- T10.0.10：装配页按 Q 升级要有等级色的颜色爆闪 ----
 await ensureDeployed()
+// 图编可能保留已删的初始塔；这个用例需要一座还未升级的塔。
+for (const close of await page.$$('.g-popup-close')) await close.click()
+if (!(await page.evaluate(() => window.__CX__.state.towers.some(t => t.level === 1)))) {
+  await page.evaluate(() => { window.__CX__.state.energy = 9999 })
+  const pad = await findCell('build')
+  if (!pad) throw new Error('装配升级用例找不到可建格')
+  await page.keyboard.press('1')
+  await page.mouse.click(pad.sx, pad.sy)
+  await page.mouse.click(pad.sx, pad.sy, { button: 'right' })
+  for (const close of await page.$$('.g-popup-close')) await close.click()
+}
 const towerSpot = await page.evaluate(() => {
   const { state, camera } = window.__CX__ ?? {}
   if (!state || !camera) return null
-  const t = state.towers[0]
+  const t = state.towers.find(t => t.level === 1)
   if (!t) return null
   // 测试里给足序流，保证升级一定成功；
   // T10.0.11：塔等级受序锚等级卡（T9.9.0），锚还是 Lv1 时 Lv1 塔升不了 Lv2，这里一并抬锚。
@@ -1730,7 +1738,7 @@ check(
     levelUpFx.ringWidth === '2px' &&
     levelUpFx.tint === true &&
     levelUpFx.status.includes('Lv2'),
-  JSON.stringify(levelUpFx),
+  JSON.stringify({ towerSpot, levelUpFx, state: await gameInfo() }),
 )
 
 // ======================================================================
@@ -2278,7 +2286,7 @@ const buildPageUi = await page.evaluate(() => {
     hint: (document.querySelector('.tune-panel')?.innerText ?? '').includes(
       '建造造价 = 从手里放下这座塔花多少序流。',
     ),
-    assembly: !!document.querySelector('[data-role="assembly-cost-row"]'),
+    towerStats: (document.querySelector('.tune-panel')?.innerText ?? '').includes('基础破甲'),
     anchor: !!document.querySelector('[data-role="anchor-build-cost-row"]'),
   }
 })
@@ -2289,7 +2297,7 @@ check(
     buildPageUi.ids.includes('bolt') &&
     buildPageUi.value === '40' &&
     buildPageUi.hint &&
-    buildPageUi.assembly &&
+    buildPageUi.towerStats &&
     buildPageUi.anchor,
   JSON.stringify(buildPageUi),
 )
@@ -2405,9 +2413,17 @@ const rtBefore = await page.evaluate(() => {
     e.behavior = 'normal'
     e.attacking = null
     e.bumpT = 0
-    e.path = [s.anchorCell, s.anchorCell]
+    const ax = s.anchorCell % s.cols, ay = Math.floor(s.anchorCell / s.cols)
+    const goal = [[ax - 1, ay], [ax + 1, ay], [ax, ay - 1], [ax, ay + 1]]
+      .filter(([x, y]) => x >= 0 && y >= 0 && x < s.cols && y < s.rows)
+      .map(([x, y]) => y * s.cols + x)
+      .find(i => [2, 4, 7, 8].includes(s.tiles[i]) || (s.tiles[i] === 1 && s.dirt[i] > 0.001))
+    if (goal === undefined) throw new Error('演算验收找不到合法的序锚邻格')
+    e.path = [goal]
     e.pathIndex = 1
-    e.cell = s.anchorCell
+    e.cell = goal
+    e.x = (goal % s.cols + 0.5) * s.cell
+    e.y = (Math.floor(goal / s.cols) + 0.5) * s.cell
   }
   return {
     realtime: s.realtime === true,
@@ -2527,14 +2543,22 @@ check(
 )
 
 // ---- 2) 拖出「属性」页签 → 独立窗口 + 原窗口占位 ----
+// z-index 按窗口身份读，不能拿 DOM 顺序当作层级顺序。
+const readFloatStack = () => page.evaluate(() => {
+  const z = (sel) => {
+    const el = document.querySelector(sel)
+    return el ? Number(getComputedStyle(el).zIndex) : null
+  }
+  return { spawn: z('.spawn-panel'), tune: z('.tune-panel'), attr: z('.cx-win[data-page="attr"]') }
+})
+const stackBeforeTearout = await readFloatStack()
 const attrTab = await page.$('.spawn-tabs-top button[data-tab="attr"]')
 const attrBox = attrTab ? await attrTab.boundingBox() : null
 if (attrBox) {
   await page.mouse.move(attrBox.x + attrBox.width / 2, attrBox.y + attrBox.height / 2)
   await page.mouse.down()
-  await page.mouse.move(attrBox.x + attrBox.width / 2 + 90, attrBox.y + attrBox.height / 2 + 130, {
-    steps: 10,
-  })
+  // 落到两扇原窗口之间，留出可真正点到的标题和正文。
+  await page.mouse.move(790, 470, { steps: 10 })
   await page.mouse.up()
 }
 await sleep(500)
@@ -2573,17 +2597,82 @@ const floatGeo = await page.evaluate(() => {
   }
 })
 check(
-  '新开的独立窗口在最上层，位置 / 大小按页签名写盘（刷新可恢复）',
+  '拖出独立窗口不置顶，原层级不动，位置 / 大小仍按页签名写盘',
   !!floatGeo.rect &&
-    floatGeo.z > floatGeo.spawnZ &&
-    floatGeo.z > floatGeo.tuneZ &&
+    stackBeforeTearout.attr === null &&
+    Number.isFinite(stackBeforeTearout.spawn) && Number.isFinite(stackBeforeTearout.tune) &&
+    floatGeo.z < Math.min(floatGeo.spawnZ, floatGeo.tuneZ) &&
+    floatGeo.spawnZ === stackBeforeTearout.spawn &&
+    floatGeo.tuneZ === stackBeforeTearout.tune &&
     floatGeo.geo?.open === true &&
     Math.abs(floatGeo.geo.x - floatGeo.rect.x) <= 1 &&
     Math.abs(floatGeo.geo.y - floatGeo.rect.y) <= 1 &&
     Math.abs(floatGeo.geo.w - floatGeo.rect.w) <= 1 &&
     Math.abs(floatGeo.geo.h - floatGeo.rect.h) <= 1,
-  JSON.stringify(floatGeo),
+  JSON.stringify({ stackBeforeTearout, ...floatGeo }),
 )
+
+const visiblePoint = (selector, surface = false) => page.evaluate((sel, plain) => {
+  const controls = 'button,input,textarea,select,label,a,[contenteditable],[role="button"],[role="slider"]'
+  for (const root of document.querySelectorAll(sel)) {
+    const r = root.getBoundingClientRect()
+    for (let y = Math.max(0, r.top) + 4; y < Math.min(innerHeight, r.bottom); y += 8) {
+      for (let x = Math.max(0, r.left) + 4; x < Math.min(innerWidth, r.right); x += 8) {
+        const hit = document.elementFromPoint(x, y)
+        if (root.contains(hit) && (!plain || !hit.closest(controls))) return { x, y }
+      }
+    }
+  }
+  return null
+}, selector, surface)
+const detachedAttr = '.cx-win[data-page="attr"]'
+const dragHead = await visiblePoint(`${detachedAttr} .cx-win-head`, true)
+const beforeMove = await readFloatStack()
+let downStack, movingStack, releasedStack, movedRect
+if (dragHead) {
+  await page.mouse.move(dragHead.x, dragHead.y)
+  await page.mouse.down()
+  downStack = await readFloatStack()
+  await page.mouse.move(dragHead.x + 40, dragHead.y + 28, { steps: 5 })
+  movingStack = await readFloatStack()
+  await page.mouse.up()
+  await sleep(350)
+  releasedStack = await readFloatStack()
+  movedRect = await page.$eval(detachedAttr, (el) => {
+    const r = el.getBoundingClientRect()
+    return { x: Math.round(r.left), y: Math.round(r.top) }
+  })
+}
+check('独立窗按下、拖动、松手都不提层；窗口确实移动',
+  !!dragHead && !!floatGeo.rect &&
+  movedRect?.x === floatGeo.rect.x + 40 && movedRect?.y === floatGeo.rect.y + 28 &&
+  [downStack, movingStack, releasedStack].every((s) => JSON.stringify(s) === JSON.stringify(beforeMove)),
+  JSON.stringify({ beforeMove, downStack, movingStack, releasedStack, movedRect }))
+await page.screenshot({ path: resolve(out, 't126-float-drag.png') })
+
+const clickVisible = async (sel, surface = true) => {
+  const point = await visiblePoint(sel, surface)
+  if (!point) return false
+  await page.mouse.click(point.x, point.y)
+  await sleep(150)
+  return true
+}
+const isAttrTop = (s) => Number.isFinite(s.attr) && s.attr > Math.max(s.spawn, s.tune)
+const clickedHead = await clickVisible(`${detachedAttr} .cx-win-head`)
+const afterHead = await readFloatStack()
+await page.screenshot({ path: resolve(out, 't126-float-click.png') })
+const clickedSpawn = await clickVisible('.spawn-panel .spawn-head')
+const beforeInput = await readFloatStack()
+const clickedInput = await clickVisible(`${detachedAttr} .bal-globals input`, false)
+const inputFocused = await page.evaluate((sel) => document.activeElement?.matches(sel), `${detachedAttr} input`)
+const afterInput = await readFloatStack()
+const clickedBody = await clickVisible(`${detachedAttr} .cx-win-body`)
+const afterBody = await readFloatStack()
+check('独立窗另点标题或正文才置顶，操作输入框不抢层级',
+  clickedHead && isAttrTop(afterHead) && clickedSpawn && beforeInput.spawn > beforeInput.attr &&
+  clickedInput && inputFocused && JSON.stringify(afterInput) === JSON.stringify(beforeInput) &&
+  clickedBody && isAttrTop(afterBody),
+  JSON.stringify({ clickedHead, afterHead, clickedSpawn, beforeInput, clickedInput, inputFocused, afterInput, clickedBody, afterBody }))
 
 const slotClicked = await page.evaluate(() => {
   const slot = document.querySelector('.spawn-panel [data-role="detached-slot"]')
@@ -2595,7 +2684,7 @@ await sleep(400)
 const returned = await page.evaluate(() => ({
   win: document.querySelectorAll('.cx-win[data-page="attr"]').length,
   slot: document.querySelectorAll('.spawn-panel [data-role="detached-slot"]').length,
-  body: !!document.querySelector('.spawn-panel .bal-table'),
+  body: !!document.querySelector('.spawn-panel [data-role="attribute-location"]'),
 }))
 check(
   '点占位把「属性」收回原窗口（独立窗口消失、正文回来）',
@@ -2724,14 +2813,14 @@ check(
 )
 
 const openEnemies = await page.evaluate(() => {
-  const btn = [...document.querySelectorAll('.tune-panel .tune-nav button')].find(
-    (b) => (b.textContent ?? '').trim() === '敌人',
-  )
+  const btn = document.querySelector('.tune-nav [data-page-id="attributes"]')
   if (!btn) return false
   btn.click()
   return true
 })
 await sleep(350)
+await page.evaluate(() => document.querySelector('[data-attribute-group="enemy"]')?.click())
+await sleep(150)
 const levelEnemyUi = await page.evaluate(() => ({
   chips: document.querySelectorAll('[data-role="level-enemy"]').length,
   boss: !!document.querySelector('[data-role="level-boss"]'),
@@ -2752,7 +2841,7 @@ const bossToggled = await page.evaluate(() => {
 await sleep(500)
 const storedLevel = await readLevelStore()
 check(
-  '「敌人」页顶部：本关可用敌种 + boss 能改，改完落盘',
+  '「属性 → 敌人」：本关可用敌种与 boss 可改，改完落盘',
   openEnemies &&
     levelEnemyUi.chips >= 2 &&
     levelEnemyUi.boss &&
@@ -2786,7 +2875,7 @@ check(
     minState.h <= 32 &&
     minState.cls.includes('is-min') &&
     minState.bar &&
-    minState.pages === 5 &&
+    minState.pages === 6 &&
     Math.abs(hBack - hBefore) < 2,
   JSON.stringify({ hBefore, minState, hBack }),
 )
@@ -3085,7 +3174,14 @@ await page.mouse.move(dragFrom.x, dragFrom.y)
 await page.mouse.down()
 await page.mouse.move(dragTo.x, dragTo.y, { steps: 6 })
 await page.mouse.up()
-await sleep(900)
+// 图编每秒保存一次。比对实际草稿与盘上副本，避免在下一个节拍前判失败。
+const waitForOreSaved = (cell) => page.waitForFunction((cell) => {
+  const key = String(cell)
+  const own = window.__CX__?.draft?.oreArt?.[key] ?? null
+  const saved = JSON.parse(localStorage.getItem('cunxu.map.0-1') || 'null')?.oreArt?.[key] ?? null
+  return JSON.stringify(own) === JSON.stringify(saved)
+}, { timeout: 1700 }, cell).catch(() => null)
+await waitForOreSaved(ore.cell)
 const afterDrag = await page.evaluate(({ cell, want }) => {
   const d = window.__CX__?.draft
   let saved = null
@@ -3115,7 +3211,7 @@ check(
     afterDrag.own.length === afterDrag.program.length + 4 &&
     afterDrag.drawn === true &&
     JSON.stringify(afterDrag.saved) === JSON.stringify(afterDrag.own),
-  JSON.stringify({ own: afterDrag.own?.length, program: afterDrag.program.length, want: afterDrag.want, drawn: afterDrag.drawn }),
+  JSON.stringify({ own: afterDrag.own?.length, program: afterDrag.program.length, want: afterDrag.want, drawn: afterDrag.drawn, saved: afterDrag.saved?.length ?? null }),
 )
 
 // 粗细 2：找一对上下都空的格子，点一下 → 正好多出 2 个下标
@@ -3142,7 +3238,7 @@ if (freePair) {
   await sleep(150)
   const pt = atCell(freePair.x, freePair.y)
   await page.mouse.click(pt.x, pt.y)
-  await sleep(900)
+  await waitForOreSaved(ore.cell)
   const afterThick = await page.evaluate(({ cell, cells }) => {
     const d = window.__CX__?.draft
     let saved = null
@@ -3274,7 +3370,7 @@ await page.evaluate(({ sx, sy }) => {
 }, oreNow)
 await sleep(400)
 await page.click('[data-role="ore-art-panel"] .ore-art-actions button:nth-child(1)')
-await sleep(800)
+await waitForOreSaved(ore.cell)
 const afterClear = await page.evaluate((cell) => {
   const d = window.__CX__?.draft
   let saved = null
@@ -3299,4 +3395,7 @@ console.log('\nconsole errors:', errors.length ? errors.join('\n') : '(none)')
 const failed = Object.entries(results).filter(([, v]) => !v)
 console.log(`\n${Object.keys(results).length - failed.length}/${Object.keys(results).length} 项通过`)
 if (failed.length || errors.length) process.exitCode = 1
-await browser.close()
+} finally {
+  await browser.close()
+  if (server) await new Promise((done) => server.close(done))
+}

@@ -24,7 +24,7 @@ const roots = [['p','平台'], ['w','动力'], ['c','载体']]
 const errorText = (e: unknown) => e instanceof Error ? e.message : String(e)
 const costText = (cost: PartCost | null) => cost ? PART_RESOURCES.map(k => `${RESOURCE_LABELS[k]} ${cost[k]}`).join(' / ') : '无法核算'
 
-const TemplateTreeGraphic = memo(function TemplateTreeGraphic({entry,table}: {entry: PortableTemplate; table: PartTable}) {
+export const TemplateTreeGraphic = memo(function TemplateTreeGraphic({entry,table}: {entry: PortableTemplate; table: PartTable}) {
   const s = entry.snapshot
   const layout = layout6(s.asm,table,s.level,false,s.tower)
   const parts = new Map(table.parts.map(p=>[p.id,p]))
